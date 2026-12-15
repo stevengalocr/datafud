@@ -9,6 +9,12 @@ Todas las versiones notables del proyecto. Formato basado en
 
 ---
 
+## [1.16.1] — 2026-12-15 · Seguridad de dependencias
+
+- Next 15.5.29 y sharp 0.35.6: cierran la vulnerabilidad crítica y las altas de `npm audit` que tenían arreglo sin cambios de uso (`cd8b1bb`).
+- Quedan dos altas, anotadas en el tramo Lanzamiento: postcss dentro de Next (solo actúa al compilar nuestro propio CSS) y zod 3 (el arreglo pide pasar a zod 4).
+- Verificado: typecheck, lint, build, test:esquema 59/59 y test:e2e 27/27.
+
 ## [1.16.0] — 2026-12-15 · El sistema en mesa, completo (rama abierta el 2026-10-26)
 
 ### Sumado antes de publicar (2026-12-15)
