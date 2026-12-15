@@ -11,5 +11,5 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   // Solo las rutas con sesión: paneles, login y la ruta privada del super admin.
-  matcher: ["/dashboard/:path*", "/admin/:path*", "/login", "/acceso-galodev-9f3a"],
+  matcher: ["/dashboard/:path*", "/admin/:path*", "/login", "/acceso-galodev-9f3a", "/verificacion"],
 };

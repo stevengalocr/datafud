@@ -12,6 +12,8 @@ import {
   toggleProductAvailability,
 } from "../actions";
 import { ImageUpload } from "../image-upload";
+import { ModifiersEditor } from "./modifiers-editor";
+import { readModifiers } from "@/lib/modifiers";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { FieldHint, Input, Label, Select, Textarea } from "@/components/ui/input";
@@ -369,6 +371,9 @@ export function MenuManager({
                 <Label htmlFor="p_desc_es">Descripción (español)</Label>
                 <Textarea id="p_desc_es" name="description_es" rows={2} placeholder="Arroz, frijoles, ensalada y maduro" />
               </div>
+              <div className="sm:col-span-2">
+                <ModifiersEditor currency={currency} priceStep={priceStep} others={products} />
+              </div>
               <div className="space-y-2 sm:col-span-2">
                 <Button type="submit" size="sm" pending={prodForm.pending} disabled={editProdForm.pending} pendingText="Guardando…">
                   Guardar platillo
@@ -459,6 +464,13 @@ export function MenuManager({
                               >
                                 {p.is_available ? "Disponible" : "Agotado"}
                               </Badge>
+                              {readModifiers(p.modifiers).length > 0 && (
+                                <Badge className="bg-accent-100 text-accent-900">
+                                  {readModifiers(p.modifiers).length === 1
+                                    ? "1 grupo de opciones"
+                                    : `${readModifiers(p.modifiers).length} grupos de opciones`}
+                                </Badge>
+                              )}
                             </p>
                             {g.orphan && categories.length > 0 && (
                               <AssignCategory
@@ -569,6 +581,14 @@ export function MenuManager({
               <div>
                 <Label htmlFor="ep_ord">Orden en la carta</Label>
                 <Input id="ep_ord" name="sort_order" type="number" inputMode="numeric" min="0" max="999" step="1" defaultValue={editingProduct.sort_order ?? 0} />
+              </div>
+              <div className="sm:col-span-2">
+                <ModifiersEditor
+                  initial={editingProduct.modifiers}
+                  currency={currency}
+                  priceStep={priceStep}
+                  others={products.filter((x) => x.id !== editingProduct.id)}
+                />
               </div>
               <div className="space-y-2 sm:col-span-2">
                 <div className="flex gap-2">

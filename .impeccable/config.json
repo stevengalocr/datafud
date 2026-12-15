@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "gray-on-color",
+        "value": "*",
+        "files": [
+          "src/app/dashboard/menu/menu-manager.tsx"
+        ],
+        "createdAt": "2026-10-27T00:03:19.754Z",
+        "reason": "Código previo (botón de borrar categoría); el gris va sobre blanco en reposo y al pasar el mouse cambia a rose-700 sobre rose-50, no es gris sobre color"
+      }
+    ]
+  }
+}

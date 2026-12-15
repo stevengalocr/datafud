@@ -2,7 +2,7 @@
 -- DataFud — verify.sql · comprobación después de schema.sql
 -- SQL puro (sin comandos de psql): se pega completo en el SQL Editor de
 -- Supabase o se corre con  psql "$DBURL" -f supabase/verify.sql
--- Devuelve una sola tabla de 51 filas. Esperado: ok = true en las 51.
+-- Devuelve una sola tabla de 58 filas. Esperado: ok = true en las 58.
 -- Si una fila da false, `chequeo` dice qué mira y, en las de políticas, funciones y reglas,
 -- entre paréntesis qué sobra o qué falta.
 -- Notas:
@@ -18,6 +18,8 @@
 --       select tenant_id, period_start, period_end, count(*) from public.subscription_payments
 --        group by 1, 2, 3 having count(*) > 1;
 --     y las referencias entre negocios (fila 37), con las consultas del encabezado de la sección 13.
+--   · Las filas 51 a 57 (1.16.0: opciones, servicio y llamados de mesa) dan false hasta aplicar el
+--     schema.sql de 1.16.0; la 4, la 17 a 20, la 22 y la 49 también cuentan lo de 1.16.0.
 --   · La última fila (super admin) da false hasta crear el super admin a mano.
 -- Ninguna fila falla con error si falta algo de schema.sql: da false (sirve también antes de
 -- aplicar la versión nueva, para ver qué falta).
@@ -45,7 +47,7 @@ vistas as (
 ),
 -- Funciones propias de public (sin las que trae una extensión instalada en public).
 funciones as (
-  select p.oid, p.proname, p.oid::regprocedure::text as firma, p.prosecdef, p.proconfig, p.prosrc
+  select p.oid, p.proname, p.oid::regprocedure::text as firma, p.prosecdef, p.proconfig, p.prosrc, p.provolatile
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public'
      and not exists (select 1 from pg_depend d
@@ -53,7 +55,8 @@ funciones as (
 ),
 rpc (firma) as (values
   ('public.get_menu(text, uuid)'),
-  ('public.place_order(text, uuid, jsonb, text, uuid)')
+  ('public.place_order(text, uuid, jsonb, text, uuid)'),
+  ('public.call_service(text, uuid, text)')
 ),
 -- AS-2: las políticas que crea schema.sql, exactas (nombre, operación; todas para authenticated).
 pol_esperadas (esquema, tabla, nombre, cmd) as (values
@@ -118,7 +121,12 @@ checks_esperados (tabla, nombre) as (values
   ('orders', 'orders_amounts_check'),
   ('order_items', 'order_items_quantity_max_check'),
   ('order_items', 'order_items_note_check'),
-  ('order_items', 'order_items_amounts_check')
+  ('order_items', 'order_items_amounts_check'),
+  ('products', 'products_modifiers_check'),
+  ('order_items', 'order_items_options_check'),
+  ('tenant_settings', 'tenant_settings_service_pct_check'),
+  ('orders', 'orders_service_amount_check'),
+  ('tables', 'tables_service_call_check')
 ),
 checks_pendientes as (
   select e.nombre || case when c.oid is null then ' falta' else ' sin validar' end as detalle
@@ -138,11 +146,11 @@ chequeos (orden, chequeo, valor, esperado) as (
   select 3, 'tablas con RLS (todas, con currencies: S3)', count(*)::int, 12
     from tablas where relrowsecurity
   union all
-  select 4, 'funciones de schema.sql (una sola firma de cada una)', count(*)::int, 12
+  select 4, 'funciones de schema.sql (una sola firma de cada una)', count(*)::int, 14
     from funciones
    where proname in ('current_tenant_id', 'current_user_role', 'is_super_admin', 'current_tenant_writable',
                      'set_updated_at', 'enforce_plan_limit', 'guard_tenant_writable', 'guard_order_status',
-                     'i18n_ok', 'media_quota_ok', 'get_menu', 'place_order')
+                     'i18n_ok', 'modifiers_ok', 'media_quota_ok', 'get_menu', 'place_order', 'call_service')
   union all
   select 5, 'vistas de reportes', count(*)::int, 3 from vistas
   union all
@@ -195,22 +203,22 @@ chequeos (orden, chequeo, valor, esperado) as (
            || coalesce(' (' || (select string_agg(detalle, ', ' order by detalle) from pol_dif where esquema = 'storage') || ')', ''),
          (select count(*) from pol_dif where esquema = 'storage')::int, 0
   union all
-  select 17, 'AS-9: funciones de public que anon ejecuta (solo get_menu y place_order)'
+  select 17, 'AS-9: funciones de public que anon ejecuta (solo get_menu, place_order y call_service)'
            || coalesce(' (' || (select string_agg(firma, ', ' order by firma) from funciones
                                  where has_function_privilege('anon', oid, 'EXECUTE')
                                    and not exists (select 1 from rpc where to_regprocedure(rpc.firma)::oid = funciones.oid))
                         || ' sobra)', ''),
-         count(*)::int, 2
+         count(*)::int, 3
     from funciones where has_function_privilege('anon', oid, 'EXECUTE')
   union all
-  select 18, 'AS-9: anon ejecuta get_menu(text, uuid) y place_order(text, uuid, jsonb, text, uuid)',
-         count(*)::int, 2
+  select 18, 'AS-9: anon ejecuta get_menu, place_order y call_service',
+         count(*)::int, 3
     from rpc where coalesce(has_function_privilege('anon', to_regprocedure(firma), 'EXECUTE'), false)
   union all
-  select 19, 'AS-9: authenticated ejecuta get_menu y place_order', count(*)::int, 2
+  select 19, 'AS-9: authenticated ejecuta get_menu, place_order y call_service', count(*)::int, 3
     from rpc where coalesce(has_function_privilege('authenticated', to_regprocedure(firma), 'EXECUTE'), false)
   union all
-  select 20, 'AS-9: get_menu y place_order son security definer con search_path=public', count(*)::int, 2
+  select 20, 'AS-9: get_menu, place_order y call_service son security definer con search_path=public', count(*)::int, 3
     from funciones
    where oid in (select to_regprocedure(firma)::oid from rpc where to_regprocedure(firma) is not null)
      and prosecdef and proconfig @> array['search_path=public']
@@ -218,10 +226,10 @@ chequeos (orden, chequeo, valor, esperado) as (
   select 21, 'AS-9: place_order tiene una sola firma (la de 5 parámetros)', count(*)::int, 1
     from funciones where proname = 'place_order'
   union all
-  select 22, 'AS-9: authenticated ejecuta los helpers de las políticas y de los CHECK', count(*)::int, 6
+  select 22, 'AS-9: authenticated ejecuta los helpers de las políticas y de los CHECK', count(*)::int, 7
     from (values ('public.current_tenant_id()'), ('public.current_user_role()'), ('public.is_super_admin()'),
                  ('public.current_tenant_writable()'), ('public.i18n_ok(jsonb, integer)'),
-                 ('public.media_quota_ok()')) h(firma)
+                 ('public.modifiers_ok(jsonb)'), ('public.media_quota_ok()')) h(firma)
    where coalesce(has_function_privilege('authenticated', to_regprocedure(firma), 'EXECUTE'), false)
   union all
   select 23, 'AS-9: ni anon ni authenticated ejecutan las funciones de trigger', count(*)::int, 0
@@ -379,7 +387,7 @@ chequeos (orden, chequeo, valor, esperado) as (
   union all
   select 49, 'AS-11: reglas CHECK de la sección 14 agregadas y validadas'
            || coalesce(' (' || (select string_agg(detalle, ', ' order by detalle) from checks_pendientes) || ')', ''),
-         (select count(*) from checks_esperados)::int - (select count(*) from checks_pendientes)::int, 19
+         (select count(*) from checks_esperados)::int - (select count(*) from checks_pendientes)::int, 24
   union all
   select 50, 'S11: las órdenes y sus líneas entran solo por place_order (authenticated no inserta)', count(*)::int, 0
     from tablas
@@ -389,7 +397,48 @@ chequeos (orden, chequeo, valor, esperado) as (
                       where p.schemaname = 'public' and p.tablename = tablas.relname
                         and p.cmd in ('INSERT', 'ALL')))
   union all
-  select 51, 'super admin (false hasta crearlo a mano)', count(*)::int, 1
+  select 51, '1.16.0 (D-071): columnas de opciones products.modifiers y order_items.options', count(*)::int, 2
+    from information_schema.columns
+   where table_schema = 'public'
+     and ((table_name = 'products' and column_name = 'modifiers')
+       or (table_name = 'order_items' and column_name = 'options'))
+  union all
+  select 52, '1.16.0 (D-072): columnas de servicio tenant_settings.service_pct y orders.service_amount', count(*)::int, 2
+    from information_schema.columns
+   where table_schema = 'public'
+     and ((table_name = 'tenant_settings' and column_name = 'service_pct')
+       or (table_name = 'orders' and column_name = 'service_amount'))
+  union all
+  select 53, '1.16.0 (D-073): columnas de llamados tables.service_call y service_call_at', count(*)::int, 2
+    from information_schema.columns
+   where table_schema = 'public' and table_name = 'tables'
+     and column_name in ('service_call', 'service_call_at')
+  union all
+  select 54, '1.16.0: place_order valida las opciones contra la base y suma el servicio', count(*)::int, 1
+    from place_order_src
+   where prosrc like '%datafud:options_invalid%' and prosrc like '%v_product.modifiers%'
+     and prosrc like '%service_amount = v_service%'
+  union all
+  select 55, '1.16.0: get_menu devuelve opciones, cargo por servicio y llamados', count(*)::int, 1
+    from funciones
+   where proname = 'get_menu' and prosrc like '%''modifiers''%' and prosrc like '%''service_pct''%'
+     and prosrc like '%''service_calls''%'
+  union all
+  select 56, '1.16.0: call_service exige plan con pedidos, mesa del local y no repite en 30 s', count(*)::int, 1
+    from funciones
+   where proname = 'call_service' and prosrc like '%datafud:ordering_off%' and prosrc like '%table_ordering%'
+     and prosrc like '%tenant_id = v_tenant.id%' and prosrc like '%30 seconds%'
+  union all
+  select 57, '1.16.0: modifiers_ok es immutable, sin security definer y con search_path fijo', count(*)::int, 1
+    from funciones
+   where proname = 'modifiers_ok' and provolatile = 'i' and not prosecdef
+     and exists (select 1 from unnest(coalesce(proconfig, '{}'::text[])) c where c like 'search_path=%')
+  union all
+  select 58, '1.16.0: is_super_admin exige aal2 si hay un factor verificado (S16)', count(*)::int, 1
+    from funciones
+   where proname = 'is_super_admin' and prosrc like '%aal2%' and prosrc like '%mfa_factors%'
+  union all
+  select 59, 'super admin (false hasta crearlo a mano)', count(*)::int, 1
     from public.profiles where role = 'super_admin' and tenant_id is null
 )
 select chequeo, valor, esperado, valor = esperado as ok

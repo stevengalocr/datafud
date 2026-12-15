@@ -277,6 +277,33 @@ body {
 .panel-stagger > *:nth-child(4) { animation-delay: 120ms; }
 .panel-stagger > *:nth-child(n + 5) { animation-delay: 160ms; }
 
+/* Medidor de uso del plan: la barra se llena desde la izquierda al entrar. La cifra está siempre
+   en el texto, así que un primer cuadro congelado no esconde nada. */
+.plan-meter-fill {
+  transform-origin: left center;
+  animation: plan-meter 700ms var(--ease-out) 120ms backwards;
+}
+@keyframes plan-meter {
+  from { transform: scaleX(0); }
+}
+
+/* Código de 6 dígitos (doble factor): cada número entra con un salto corto; el cursor parpadea y
+   un código equivocado sacude las casillas. Solo transform: el número se ve aunque no anime. */
+.code-digit { animation: code-digit 220ms var(--ease-out); }
+@keyframes code-digit {
+  from { transform: translateY(6px) scale(0.85); }
+}
+.code-caret { animation: code-caret 1s steps(1) infinite; }
+@keyframes code-caret {
+  50% { visibility: hidden; }
+}
+.code-shake { animation: code-shake 320ms var(--ease-out); }
+@keyframes code-shake {
+  20% { transform: translateX(-6px); }
+  45% { transform: translateX(5px); }
+  70% { transform: translateX(-3px); }
+}
+
 /* Mensajes que aparecen por una acción (error, guardado): suben 4 px para que el ojo los note
    sin que la página salte. */
 .panel-notice {
@@ -357,6 +384,10 @@ body {
   .panel-enter,
   .panel-stagger > *,
   .panel-notice,
+  .plan-meter-fill,
+  .code-digit,
+  .code-caret,
+  .code-shake,
   .drawer-in { animation: none !important; }
 }
 

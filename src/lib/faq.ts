@@ -42,7 +42,7 @@ export const FAQ_ITEMS: FaqItem[] = [
   {
     id: "como-pago",
     q: "¿Cómo pago?",
-    a: "Por SINPE Móvil o transferencia bancaria. La implementación se paga al aprobar la propuesta. La mensualidad se paga por adelantado cada mes, desde el día que tu carta queda publicada. No hay cobros automáticos ni tarjeta guardada.",
+    a: "Por SINPE Móvil, transferencia bancaria o un link de pago con tarjeta que te mandamos por WhatsApp. La implementación se paga al aprobar la propuesta. La mensualidad se paga por adelantado cada mes, desde el día que tu carta queda publicada. No hay cobros automáticos ni guardamos tu tarjeta.",
   },
   {
     id: "cuando-empiezo",

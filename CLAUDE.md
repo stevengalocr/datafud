@@ -21,7 +21,7 @@ entrega sin backend**: se publica desde `src/content/cartas/` en `/c/<slug>`, lo
 entran por `/q/<código>`, el único canal público es WhatsApp y la web habla como empresa.
 Desde el loop "imágenes" (1.3.1, D-049 a D-051) ninguna imagen muestra texto, precios, marcas
 inventadas, personas ni comida generada; los renders de IA van en `public/renders/` con la
-etiqueta "Render ilustrativo" y todo QR dibujado decodifica a `https://datafud.com/q/demo26`.
+etiqueta "Render ilustrativo" (desde 2026-12-15 los de hardware dicen "Imagen ilustrativa": escenas realistas con el QR real compuesto) y todo QR dibujado decodifica a `https://datafud.com/q/demo26`.
 
 ## Comandos
 
@@ -30,9 +30,17 @@ etiqueta "Render ilustrativo" y todo QR dibujado decodifica a `https://datafud.c
 - `npm run qa:landing` — QA de la landing en navegador real (Playwright); ver `scripts/qa-landing.mjs`.
 - `npm run test:carta` — prueba de la parte pura de «Pasar una Carta al sistema» (sin red ni base).
   `npm run test:auth` — la contraseña temporal del dueño. `npm run test:esquema` — `schema.sql` dos
-  veces, `verify.sql` 51/51 y el aislamiento por RLS sobre una Postgres en memoria (PGlite, con una
+  veces, `verify.sql` 59/59, el doble factor y el aislamiento por RLS sobre una Postgres en memoria (PGlite, con una
   réplica mínima de lo que trae Supabase). Un cambio en `schema.sql` o `verify.sql` la tiene que dejar
-  en verde. La CI (`.github/workflows/ci.yml`) corre typecheck, lint, las tres pruebas y el build en cada push.
+  en verde. `npm run test:opciones` — opciones y extras, carrito por línea y totales con servicio
+  iguales a `place_order` (1.16.0). La CI (`.github/workflows/ci.yml`) corre typecheck, lint, las
+  cuatro pruebas y el build en cada push. `npm run test:e2e` — punta a punta en Chromium (landing,
+  carta con opciones y servicio, llamados, paneles sin sesión, y los legales: términos 1.4,
+  privacidad 1.1 y el enlace del formulario de contacto a `/privacidad`, que se omite si el build
+  no trae `RESEND_API_KEY`); con `E2E_EMAIL`/`E2E_PASSWORD` y
+  `E2E_BASE` prueba también el panel de un local de prueba.
+- `npm run muestra -- muestra-<local>` — capturas de cómo se vería la carta de un prospecto, sin
+  publicar nada (`docs/ventas/MUESTRA-PROSPECTO.md`). Arma la carta, la fotografía y la deshace.
 - BD: `supabase/schema.sql` (idempotente, sin usuarios) → `supabase/verify.sql` (SQL Editor o psql). Solo en desarrollo:
   `psql "$DBURL" -v seed_password='<tu-contraseña>' -f supabase/seed.dev.sql`.
 
@@ -45,10 +53,12 @@ etiqueta "Render ilustrativo" y todo QR dibujado decodifica a `https://datafud.c
   `/menu-qr-restaurantes-turisticos`.
 - `src/app/(auth)/` login (Server Component + `login-form.tsx`), register (redirige), `actions.ts`
   (login y logout), ruta privada del super admin (no enlazada, noindex).
-- `src/app/(legal)/` términos (versión 1.1, con D-034 a D-038, D-047 y D-048) y privacidad (1.0);
+- `src/app/(legal)/` términos (versión 1.4, con D-034 a D-038, D-047 y D-048) y privacidad (1.1);
   cifras y condiciones desde `PRICING` (`terms`).
-- `src/app/dashboard/` panel del restaurante · `src/app/admin/` super admin · `src/app/m/[tenant]/[table]/`
-  menú del comensal (RPC `get_menu` / `place_order`, `MenuClient` con `ordering`) ·
+- `src/app/dashboard/` panel del restaurante (desde 1.16.0 también `cocina/`, la vista de cocina, y
+  `tables/imprimir/`, la hoja de QR) · `src/app/admin/` super admin · `src/app/m/[tenant]/[table]/`
+  menú del comensal (RPC `get_menu` / `place_order` / `call_service`, `MenuClient` con `ordering`) ·
+  `src/lib/modifiers.ts` opciones y extras (Zod igual a `modifiers_ok`, carrito, totales) ·
   `src/app/preview/` demo sin backend (`/preview/carta` es la que se enseña primero).
 - `src/app/c/[slug]/` **Carta publicada sin backend** (D-040), estática desde `src/content/cartas/`
   (`CARTAS`, `cartaBySlug`, los 4 pasos de alta en `index.ts`); usa `MenuClient` con
@@ -76,7 +86,7 @@ etiqueta "Render ilustrativo" y todo QR dibujado decodifica a `https://datafud.c
    reportes ya lo cumplen (S1, 2026-10-03).
 3. El rol `anon` nunca recibe políticas ni permisos sobre tablas. Solo RPC `security definer` con
    `search_path` fijo, `revoke all … from public` y `grant execute` explícito (hoy: `get_menu`,
-   `place_order`). Los permisos de la Data API son explícitos (sección 11 de `schema.sql`): un
+   `place_order` y `call_service`). Los permisos de la Data API son explícitos (sección 11 de `schema.sql`): un
    proyecto nuevo de Supabase no los da solo. Tabla nueva = agregarla al `grant` de esa sección.
 4. Nunca usar un `tenant_id` ni un precio que venga del navegador: `place_order` lee precios de
    `products` y guarda snapshots.
@@ -152,7 +162,7 @@ etiqueta "Render ilustrativo" y todo QR dibujado decodifica a `https://datafud.c
   No redeclarar `--font-sans` ni `--font-display` en `globals.css`: pisa a `next/font`.
 - Los triggers de límite de plan lanzan excepción: la UI tiene que mostrarla.
 - **El esquema va antes que la app, en cada release.** `main` despliega solo en Vercel: se aplica
-  `supabase/schema.sql` en producción y `supabase/verify.sql` tiene que dar 51 de 51 en `true`
+  `supabase/schema.sql` en producción y `supabase/verify.sql` tiene que dar 59 de 59 en `true`
   antes del squash-merge a `main`. Un release es un squash-merge a `main`; las ramas de trabajo
   no se empujan.
 - Los mensajes y las pistas (`hint`) de `place_order` están atados a `CODIGOS` y

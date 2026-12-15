@@ -15,13 +15,14 @@ import { hasWhatsApp, waProps } from "@/lib/site";
 
 // Sección #hardware: los cuatro productos de PRICING.hardware en una composición editorial
 // asimétrica (una pieza grande, dos apiladas, una ancha) + bloque "100 % personalizable".
-// Sin fotos reales en public/hardware/, se muestran los renders con la etiqueta "Render ilustrativo".
+// Sin fotos reales en public/hardware/, se muestran las imágenes generadas (escenas de mesa de 2026-12-15,
+// con el QR real de la demo compuesto encima, D-051) con la etiqueta "Imagen ilustrativa".
 
 const ALT: Record<HardwareItem["code"], string> = {
-  "stand-qr-3d": "Render ilustrativo de un stand de mesa impreso en 3D con el código QR en relieve y espacio para el logo del local",
-  "tarjeta-nfc": "Render ilustrativo de una tarjeta NFC de DataFud junto a un stand de mesa con código QR",
-  "stand-qr-3d-nfc": "Render ilustrativo de un stand de mesa impreso en 3D con código QR en relieve y chip NFC integrado",
-  "stand-resenas": "Render ilustrativo de un stand de mesa con QR y NFC que llevan a dejar una reseña en Google",
+  "stand-qr-3d": "Imagen ilustrativa de un stand de mesa verde impreso en 3D, con su código QR, sobre la mesa de madera de una soda",
+  "tarjeta-nfc": "Imagen ilustrativa de dos tarjetas NFC verdes de DataFud sobre la mesa de madera de un restaurante",
+  "stand-qr-3d-nfc": "Imagen ilustrativa de un stand de mesa impreso en 3D con código QR y chip NFC, sobre la mesa de un café",
+  "stand-resenas": "Imagen ilustrativa de un stand de mesa con cinco estrellas y código QR para dejar una reseña, en la terraza de un restaurante",
 };
 
 function PriceTag({ item, wa, dark = false }: { item: HardwareItem; wa: boolean; dark?: boolean }) {
@@ -81,7 +82,7 @@ function Visual({
       )}
       {isRender && (
         <span className={cn("absolute z-10 rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold text-brand-800 shadow-sm", chip)}>
-          Render ilustrativo
+          Imagen ilustrativa
         </span>
       )}
     </div>

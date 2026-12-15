@@ -7,6 +7,7 @@ import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { type ActionResult, dbFail, fail, ok, zodFail } from "@/lib/action-result";
 import { changeOwnPassword, type PasswordResult } from "@/lib/auth/change-password";
 import { TEMP_PASSWORD_FLAG } from "@/lib/auth/temporary-password";
+import { cleanTotp, needsSecondFactor } from "@/lib/auth/mfa";
 import { CARTAS, cartaBySlug } from "@/content/cartas";
 import { QR_CODES } from "@/content/qr";
 import { destinoMesa, planDeCarta } from "@/lib/carta-a-sistema";
@@ -21,6 +22,8 @@ async function superAdmin() {
   if (!user) return null;
   const { data } = await supabase.from("profiles").select("role").eq("id", user.id).single();
   if (data?.role !== "super_admin") return null;
+  // Con un factor verificado, una sesión de solo contraseña no administra (la base tampoco la deja).
+  if (await needsSecondFactor(supabase)) return null;
   return { supabase, userId: user.id };
 }
 const NO_AUTORIZADO = "Tu sesión venció o no tenés permiso. Volvé a entrar.";
@@ -556,4 +559,49 @@ export async function changeAdminPassword(formData: FormData): Promise<PasswordR
   const ctx = await superAdmin();
   if (!ctx) return fail(NO_AUTORIZADO);
   return changeOwnPassword(formData);
+}
+
+// ---------- Doble factor del super admin (S16) ----------
+// Inscribir: `enrollTotp` crea el factor y devuelve el QR (SVG de Supabase) y la clave para copiar;
+// `confirmTotp` lo verifica con el primer código. Desde ahí la base exige sesión aal2
+// (`is_super_admin()`), y `superAdmin()` deja de valer sin el código.
+
+export type TotpEnrollment = { factorId: string; qr: string; secret: string };
+
+export async function enrollTotp(): Promise<ActionResult<TotpEnrollment>> {
+  const ctx = await superAdmin();
+  if (!ctx) return fail(NO_AUTORIZADO);
+  const { supabase } = ctx;
+  // Un intento anterior sin terminar queda como factor sin verificar: se quita para no chocar.
+  const { data: list } = await supabase.auth.mfa.listFactors();
+  for (const f of list?.all ?? []) {
+    if (f.status !== "verified") await supabase.auth.mfa.unenroll({ factorId: f.id });
+  }
+  const { data, error } = await supabase.auth.mfa.enroll({ factorType: "totp", friendlyName: "DataFud" });
+  if (error || !data) return dbFail("mfa.enroll", error, "No se pudo empezar la activación. Probá de nuevo.");
+  return ok({ factorId: data.id, qr: data.totp.qr_code, secret: data.totp.secret });
+}
+
+export async function confirmTotp(factorId: string, rawCode: string): Promise<ActionResult> {
+  const ctx = await superAdmin();
+  if (!ctx) return fail(NO_AUTORIZADO);
+  const code = cleanTotp(rawCode);
+  if (!code) return fail("Escribí los 6 números que muestra tu app.");
+  if (!z.string().uuid().safeParse(factorId).success) return fail("Empezá la activación de nuevo.");
+  const { error } = await ctx.supabase.auth.mfa.challengeAndVerify({ factorId, code });
+  if (error) return fail("Ese código no coincide o ya venció. Probá con el que se ve ahora.");
+  revalidatePath("/admin/cuenta");
+  return ok();
+}
+
+export async function removeTotp(factorId: string): Promise<ActionResult> {
+  const ctx = await superAdmin();
+  if (!ctx) return fail(NO_AUTORIZADO);
+  if (!z.string().uuid().safeParse(factorId).success) return fail("Factor no válido.");
+  const { error } = await ctx.supabase.auth.mfa.unenroll({ factorId });
+  if (error) return dbFail("mfa.unenroll", error, "No se pudo quitar. Volvé a entrar con tu código y probá de nuevo.");
+  // La sesión sigue en aal2 hasta que se renueve; se refresca para que la base vea el cambio.
+  await ctx.supabase.auth.refreshSession();
+  revalidatePath("/admin/cuenta");
+  return ok();
 }

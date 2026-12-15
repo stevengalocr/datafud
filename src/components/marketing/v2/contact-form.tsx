@@ -135,7 +135,12 @@ export function ContactForm({ whatsappHref, turnstileSiteKey }: { whatsappHref: 
           {!pending && <Icon name="arrow-right" size={16} />}
         </button>
         <p className="text-xs font-medium leading-relaxed text-brand-700/70">
-          Te respondemos por WhatsApp o teléfono, en horario de oficina de Costa Rica.
+          Te respondemos por WhatsApp o teléfono, en horario de oficina de Costa Rica. Usamos estos datos
+          solo para responderte (Ley 8968):{" "}
+          <a href="/privacidad" className="underline decoration-accent-400 underline-offset-2 hover:text-brand-900">
+            política de privacidad
+          </a>
+          .
         </p>
       </div>
 

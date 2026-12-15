@@ -7,6 +7,7 @@ import type {
   OrderItem,
   Plan,
   Product,
+  ServiceCall,
   SubscriptionPayment,
   Tenant,
   TenantCharge,
@@ -14,6 +15,7 @@ import type {
 } from "@/lib/supabase/types";
 import { PRICING } from "@/lib/constants";
 import type { MenuPayload } from "@/app/m/[tenant]/[table]/menu-client";
+import type { ModifierGroup } from "@/lib/modifiers";
 
 const now = new Date();
 const iso = (daysAgo = 0) =>
@@ -251,8 +253,9 @@ export const mockOrders: Order[] = [
   { id: "o-1", tenant_id: "t-demo", table_id: "tab-3", status: "pending", currency_code: "CRC", subtotal: 8400, total: 8400, customer_note: "Sin cebolla en el casado, por favor", created_at: minsAgo(3), updated_at: minsAgo(3) },
   { id: "o-2", tenant_id: "t-demo", table_id: "tab-1", status: "pending", currency_code: "CRC", subtotal: 4500, total: 4500, customer_note: null, created_at: minsAgo(7), updated_at: minsAgo(7) },
   { id: "o-3", tenant_id: "t-demo", table_id: "tab-5", status: "preparing", currency_code: "CRC", subtotal: 11700, total: 11700, customer_note: "Mesa con niños", created_at: minsAgo(14), updated_at: minsAgo(10) },
-  { id: "o-4", tenant_id: "t-demo", table_id: "tab-2", status: "preparing", currency_code: "CRC", subtotal: 3200, total: 3200, customer_note: null, created_at: minsAgo(18), updated_at: minsAgo(12) },
-  { id: "o-5", tenant_id: "t-demo", table_id: "tab-4", status: "ready", currency_code: "CRC", subtotal: 6500, total: 6500, customer_note: null, created_at: minsAgo(26), updated_at: minsAgo(4) },
+  // o-4 y o-5 enseñan lo de 1.16.0 en /preview/dashboard (opciones y servicio). La landing no las usa.
+  { id: "o-4", tenant_id: "t-demo", table_id: "tab-2", status: "preparing", currency_code: "CRC", subtotal: 4700, service_amount: 470, total: 5170, customer_note: null, created_at: minsAgo(18), updated_at: minsAgo(12) },
+  { id: "o-5", tenant_id: "t-demo", table_id: "tab-4", status: "ready", currency_code: "CRC", subtotal: 6500, service_amount: 650, total: 7150, customer_note: null, created_at: minsAgo(26), updated_at: minsAgo(4) },
   { id: "o-6", tenant_id: "t-demo", table_id: "tab-6", status: "delivered", currency_code: "CRC", subtotal: 5200, total: 5200, customer_note: null, created_at: minsAgo(48), updated_at: minsAgo(30) },
   { id: "o-7", tenant_id: "t-demo", table_id: "tab-1", status: "paid", currency_code: "CRC", subtotal: 9100, total: 9100, customer_note: null, created_at: minsAgo(75), updated_at: minsAgo(60) },
   { id: "o-9", tenant_id: "t-demo", table_id: "tab-4", status: "cancelled", currency_code: "CRC", subtotal: 2800, total: 2800, customer_note: null, created_at: minsAgo(40), updated_at: minsAgo(35) },
@@ -267,7 +270,15 @@ export const mockOrderItems: Record<string, OrderItem[]> = {
   "o-1": [oi("oi-1", "o-1", "p-casado", "Casado con carne mechada", 4200, 2, "Sin cebolla")],
   "o-2": [oi("oi-3", "o-2", "p-hamburguesa", "Hamburguesa de pollo", 4500, 1)],
   "o-3": [oi("oi-4", "o-3", "p-lomito", "Lomito en salsa", 6500, 1), oi("oi-5", "o-3", "p-bowl", "Bowl Tropical", 3900, 1), oi("oi-6", "o-3", "p-limonada", "Limonada de la casa", 1300, 1)],
-  "o-4": [oi("oi-7", "o-4", "p-panqueques", "Panqueques con miel", 3200, 1)],
+  "o-4": [
+    {
+      ...oi("oi-7", "o-4", "p-casado", "Casado con carne mechada", 4700, 1),
+      options: [
+        { group: "Acompañamiento", option: "Papas", price: 0 },
+        { group: "Extras", option: "Huevo frito", price: 500 },
+      ],
+    },
+  ],
   "o-5": [oi("oi-8", "o-5", "p-lomito", "Lomito en salsa", 6500, 1)],
   "o-6": [oi("oi-9", "o-6", "p-pizza", "Pizza Artesanal", 5200, 1)],
   "o-7": [oi("oi-10", "o-7", "p-casado", "Casado con carne mechada", 4200, 2), oi("oi-11", "o-7", "p-fresco", "Fresco Natural de Naranja", 1400, 1)],
@@ -317,3 +328,67 @@ export const mockMenuPayload: MenuPayload = {
     .filter((p) => p.is_available)
     .map((p) => ({ id: p.id, category_id: p.category_id, name_i18n: p.name_i18n, description_i18n: p.description_i18n, price: p.price, image_url: p.image_url, sort_order: p.sort_order })),
 };
+
+// ── 1.16.0: el sistema en mesa completo, solo para /preview/cliente y /preview/dashboard ──────
+// La carta de ejemplo (`/c/ejemplo`, la que abre el stand de muestra) y la escena del sistema de
+// la landing usan los datos de arriba sin tocar (D-075): lo nuevo vive aparte.
+
+const uid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const opt = (n: number, es: string, en: string, price = 0, available = true) => ({
+  id: uid(n),
+  name_i18n: { es, en },
+  price,
+  available,
+});
+
+/** Opciones y extras de ejemplo (D-071), por platillo. */
+export const mockModifiers: Record<string, ModifierGroup[]> = {
+  "p-casado": [
+    {
+      id: uid(1),
+      name_i18n: { es: "Acompañamiento", en: "Side" },
+      min: 1,
+      max: 1,
+      options: [opt(11, "Ensalada", "Salad"), opt(12, "Papas", "Fries"), opt(13, "Picadillo del día", "Daily picadillo")],
+    },
+    {
+      id: uid(2),
+      name_i18n: { es: "Extras", en: "Extras" },
+      min: 0,
+      max: 2,
+      options: [opt(21, "Huevo frito", "Fried egg", 500), opt(22, "Aguacate", "Avocado", 600), opt(23, "Queso frito", "Fried cheese", 700, false)],
+    },
+  ],
+  "p-hamburguesa": [
+    {
+      id: uid(3),
+      name_i18n: { es: "Extras", en: "Extras" },
+      min: 0,
+      max: 2,
+      options: [opt(31, "Queso amarillo", "Cheddar", 500), opt(32, "Tocineta", "Bacon", 700)],
+    },
+  ],
+  "p-fresco": [
+    {
+      id: uid(4),
+      name_i18n: { es: "Tamaño", en: "Size" },
+      min: 1,
+      max: 1,
+      options: [opt(41, "Regular", "Regular"), opt(42, "Grande", "Large", 400)],
+    },
+  ],
+};
+
+/** Carta de la mesa con pedidos, opciones, 10 % de servicio y llamados (la de /preview/cliente). */
+export const mockMenuPayloadSistema: MenuPayload = {
+  ...mockMenuPayload,
+  service_calls: true,
+  settings: { ...mockMenuPayload.settings, service_pct: 10 },
+  products: mockMenuPayload.products.map((p) => ({ ...p, modifiers: mockModifiers[p.id] ?? [] })),
+};
+
+/** Llamados de mesa sin atender (D-073), para el tablero de /preview/dashboard. */
+export const mockTableCalls: { tableId: string; kind: ServiceCall; at: string }[] = [
+  { tableId: "tab-2", kind: "bill", at: minsAgo(2) },
+  { tableId: "tab-5", kind: "waiter", at: minsAgo(1) },
+];

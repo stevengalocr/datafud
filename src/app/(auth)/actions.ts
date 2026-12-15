@@ -5,6 +5,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { SIN_LOCAL } from "@/lib/auth/tenant-access";
 import { safeRedirect } from "@/lib/auth/redirect";
+import { cleanTotp, needsSecondFactor, VERIFICACION_PATH } from "@/lib/auth/mfa";
 
 const loginSchema = z.object({
   email: z.string().email("Correo inválido"),
@@ -50,7 +51,12 @@ export async function loginAction(
   if (profileErr) return retryLater("login.profile", profileErr);
 
   if (profile?.role === "super_admin") {
-    redirect(safeRedirect(formData.get("redirect"), "/admin") ?? "/admin");
+    const destino = safeRedirect(formData.get("redirect"), "/admin") ?? "/admin";
+    // Con doble factor inscrito, falta el código antes del panel (S16).
+    if (await needsSecondFactor(supabase)) {
+      redirect(`${VERIFICACION_PATH}?redirect=${encodeURIComponent(destino)}`);
+    }
+    redirect(destino);
   }
 
   const tenantId = (profile?.tenant_id as string | null | undefined) ?? null;
@@ -70,4 +76,27 @@ export async function logoutAction() {
   const supabase = await createClient();
   await supabase.auth.signOut();
   redirect("/login");
+}
+
+// ---------- Doble factor: el código de la app de autenticación (S16) ----------
+
+export type CodeState = { error?: string } | undefined;
+
+export async function verifySecondFactor(_prev: CodeState, formData: FormData): Promise<CodeState> {
+  const code = cleanTotp(formData.get("code"));
+  if (!code) return { error: "Escribí los 6 números que muestra tu app de autenticación." };
+
+  const supabase = await createClient();
+  const { data: factors, error: listErr } = await supabase.auth.mfa.listFactors();
+  if (listErr) {
+    console.error("[datafud] mfa.listFactors:", listErr.code ?? "-", listErr.message ?? "");
+    return { error: "No pudimos revisar tu cuenta en este momento. Probá de nuevo en un minuto." };
+  }
+  const factor = factors?.totp?.[0];
+  if (!factor) redirect("/login");
+
+  const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code });
+  if (error) return { error: "Ese código no coincide o ya venció. Probá con el que se ve ahora." };
+
+  redirect(safeRedirect(formData.get("redirect"), "/admin") ?? "/admin");
 }

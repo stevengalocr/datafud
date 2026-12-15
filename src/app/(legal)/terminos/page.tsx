@@ -24,8 +24,10 @@ const { plans, terms, delivery, hardwareDelivery } = PRICING;
 // (D-058), hardware pedido después (D-059), plazo desde material + pago (D-060) y a quién le pagás
 // (D-062).
 // 1.3 (2026-10-21): se retira la oferta de fundadores (D-070); los precios son los mismos para todos.
-const TERMS_VERSION = "1.3";
-const TERMS_UPDATED = "21 de octubre de 2026";
+// 1.4 (2026-12-15): link de pago con tarjeta; derecho de retracto en la contratación a distancia
+// (art. 46 de la Ley 7472); el tope de responsabilidad no cubre dolo ni culpa grave.
+const TERMS_VERSION = "1.4";
+const TERMS_UPDATED = "15 de diciembre de 2026";
 
 // Todo monto y plazo sale de PRICING: si cambia la oferta, estos términos cambian con ella.
 const planBullets = PLAN_CODES.map((code) => {
@@ -71,7 +73,7 @@ const sections: LegalSection[] = [
   {
     title: "Pagos",
     paragraphs: [
-      `Pagás por SINPE Móvil o transferencia bancaria. La implementación se paga al aprobar la propuesta. La mensualidad se paga por adelantado cada mes: ${terms.billingStart.charAt(0).toLowerCase()}${terms.billingStart.slice(1)} No hacemos cobros automáticos ni guardamos datos de tarjetas.`,
+      `Pagás por SINPE Móvil, transferencia bancaria o un link de pago con tarjeta que te enviamos por WhatsApp. La implementación se paga al aprobar la propuesta. La mensualidad se paga por adelantado cada mes: ${terms.billingStart.charAt(0).toLowerCase()}${terms.billingStart.slice(1)} No hacemos cobros automáticos ni guardamos datos de tarjetas.`,
       terms.hardwarePayment,
       "Recibís un comprobante de cada pago.",
       "Si una mensualidad queda sin pagar, podemos pausar la carta hasta que se regularice, siempre avisándote antes por WhatsApp. Cuando se recibe el pago, la carta vuelve a estar disponible.",
@@ -88,6 +90,7 @@ const sections: LegalSection[] = [
     paragraphs: [
       `No hay contrato de permanencia. Cancelás cuando quieras avisándonos por WhatsApp con ${terms.noticeDays} días de anticipación; el servicio sigue activo hasta el final del período ya pagado. Si avisás al menos ${terms.noticeDays} días antes de tu próxima fecha de pago, ese período ya no se cobra. ${terms.lateNotice}`,
       "Si pagaste el año de la Carta, el período pagado son esos 12 meses: al cancelar, el servicio sigue activo hasta que terminen.",
+      "Derecho de retracto: como contratás a distancia (WhatsApp o la web), tenés 8 días hábiles desde el pago para retractarte y te devolvemos lo pagado. No aplica a lo que ya empezamos a pedido tuyo dentro de ese plazo (por ejemplo, una carta ya publicada) ni al hardware fabricado con tu diseño.",
     ],
   },
   {
@@ -135,7 +138,7 @@ const sections: LegalSection[] = [
     title: "Límite de responsabilidad",
     paragraphs: [
       "DataFud es una herramienta para mostrar tu carta y, según el plan, gestionar pedidos. No respondemos por errores en precios o descripciones que nos entregaste, por decisiones comerciales tomadas con base en los reportes, ni por daños indirectos o lucro cesante.",
-      "En cualquier caso, nuestra responsabilidad total frente a vos se limita a lo que nos hayas pagado por el servicio en los tres meses anteriores al hecho que la origine.",
+      "Salvo dolo o culpa grave, y en lo que la ley permita limitar, nuestra responsabilidad total frente a vos se limita a lo que nos hayas pagado por el servicio en los tres meses anteriores al hecho que la origine.",
     ],
   },
   {

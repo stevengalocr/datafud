@@ -16,6 +16,8 @@ interface DailyRow {
   revenue: number;
   avg_ticket: number;
   currency_code: string | null;
+  /** 1.16: cargo por servicio del día. Es del personal (D-072): no cuenta como vendido. */
+  service_total: number | null;
 }
 interface TopRow {
   product_id: string | null;
@@ -75,7 +77,11 @@ export default async function ReportsPage() {
     .slice(0, 8);
   const maxUnits = Math.max(1, ...topRows.map((r) => r.units));
 
-  const totalRevenue = dailyRows.reduce((s, r) => s + Number(r.revenue), 0);
+  // `revenue` es `orders.total` (subtotal + servicio). Lo vendido y el ticket se muestran sin el
+  // servicio, que es del personal (D-072); el servicio va en su propia cifra.
+  const sold = (r: DailyRow) => Number(r.revenue) - Number(r.service_total ?? 0);
+  const totalRevenue = dailyRows.reduce((s, r) => s + sold(r), 0);
+  const totalService = dailyRows.reduce((s, r) => s + Number(r.service_total ?? 0), 0);
   const totalOrders = dailyRows.reduce((s, r) => s + Number(r.orders_count), 0);
   const avgTicket = totalOrders ? totalRevenue / totalOrders : 0;
 
@@ -85,13 +91,14 @@ export default async function ReportsPage() {
     <div>
       <PageHeader
         title="Reportes"
-        description="Lo vendido en los últimos 14 días (hoy incluido), el ticket promedio y los platillos que más salen en ese período."
+        description="Lo vendido en los últimos 14 días (hoy incluido), el ticket promedio y los platillos que más salen en ese período. El cargo por servicio va aparte: es del personal."
       />
 
-      <section aria-label="Cifras de los últimos 14 días" className="panel-stagger grid gap-3 sm:grid-cols-3 sm:gap-4">
+      <section aria-label="Cifras de los últimos 14 días" className="panel-stagger grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
         <StatCard label="Vendido (últimos 14 días)" value={formatMoney(totalRevenue, currency)} icon="wallet" accent="accent" />
         <StatCard label="Órdenes (últimos 14 días)" value={totalOrders.toLocaleString("es-CR")} icon="receipt" />
         <StatCard label="Ticket promedio" value={formatMoney(avgTicket, currency)} icon="chart" accent="slate" />
+        <StatCard label="Servicio para el personal" value={formatMoney(totalService, currency)} icon="bell" />
       </section>
 
       {!hasData ? (
@@ -124,7 +131,7 @@ export default async function ReportsPage() {
                         <td className="py-2.5 text-stone-800">{formatDate(r.day)}</td>
                         <td className="py-2.5 text-right text-stone-700 tabular-nums">{Number(r.orders_count).toLocaleString("es-CR")}</td>
                         <td className="py-2.5 text-right font-semibold text-brand-950 tabular-nums">
-                          {formatMoney(Number(r.revenue), r.currency_code ?? currency)}
+                          {formatMoney(sold(r), r.currency_code ?? currency)}
                         </td>
                       </tr>
                     ))}

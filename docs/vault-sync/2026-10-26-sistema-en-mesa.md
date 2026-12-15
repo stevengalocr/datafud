@@ -1,0 +1,15 @@
+# Vault-sync · 2026-10-26 · El sistema en mesa, completo (1.16.0)
+
+Aplicado en vault: sí
+
+### M-01 · 1.16.0 · Opciones, servicio, llamados, cocina, hoja de QR y muestra para prospectos · commits 78b068a, b9ba132, 60da9ce · despliegue pendiente (rama `sistema-en-mesa-1-16`, espera el esquema en producción)
+**Pendientes.md** — Nuevo en A: aplicar `schema.sql` 1.16 en producción con `verify.sql` en 58 de 58 y avisar para el squash-merge. Nuevo en P0: lo de 1.16.0 que se prueba en la oleada (platillo con opciones, pedido con extras, servicio, llamados, Atendido, Cocina con sonido, hoja de QR). En C, «30 prospecciones» pasa a «50 propuestas de la Carta en una semana desde el satélite Prospectos, con la muestra gratis». «Chromium del kit» queda hecho (Playwright corrió en la compu el 2026-10-26). Pregunta nueva en decisiones abiertas: si «vendido» en Reportes separa el cargo por servicio (hoy lo incluye).
+**Decisiones.md** — D-071 opciones en el platillo (jsonb validado en la base), D-072 cargo por servicio configurable, D-073 llamados de mesa en la fila de la mesa con `call_service`, D-074 vista de cocina en el panel, D-075 nada de la oferta cambia. Contexto, decisión y consecuencias en `docs/plans/2026-10-26-sistema-en-mesa-1-16.md`.
+**Seguridad.md** — Revisión de Ciro de la rama: seguro para aplicar, 0 críticos, 0 importantes. Postura: `anon` entra por `get_menu`, `place_order` y `call_service`. S22 nuevo (Baja): tope por local para los llamados de mesa (hoy solo antirrepetición por mesa; se corta rotando el QR). El `for no key update` de `call_service` ya está aplicado en la rama.
+**Otras páginas** — `Datafud.md` (hub): 1.16.0 lista en rama, espera el esquema. `Features.md`: opciones y extras, pedir la cuenta y llamar al salonero, vista de cocina, servicio en el total y hoja de QR pasan a hechas en 1.16.0; «Importar menú desde foto» queda como herramienta interna (`npm run muestra` y la skill `carta-desde-foto`), no como función del panel. `Entrega-De-Una-Carta.md`: el slug con guion ya no rompe el build; la muestra para prospectos en `docs/ventas/MUESTRA-PROSPECTO.md`.
+**log.md** — `## [2026-10-26] ingest | 1.16.0 · El sistema en mesa, completo`
+- Pedido de Steven: dejar sólida la base del plan Estándar y Empresarial antes de prospectar, sin tocar el núcleo de la venta.
+- Esquema 1.16 (opciones en `products.modifiers`, servicio, llamados con `call_service`); `verify.sql` de 51 a 58 filas; probado sobre una base vacía y sobre el esquema de producción con datos (58 de 58).
+- Carta con hoja de opciones, servicio y llamados; panel con editor de opciones, Mesas que llaman, sonido, `/dashboard/cocina` y hoja de QR. Playwright en `/preview/cliente` y `/preview/dashboard`; `/c/ejemplo` y la landing sin cambios.
+- Revisión de Ciro (seguro para aplicar) y de Inés (3 importantes arreglados: total en USD igual a la base, llamados que no cargan, CHANGELOG). `test:opciones` nuevo en la CI.
+- Bug previo arreglado: un slug con guion rompía el build de las cartas. Muestra para prospectos sin publicar (`npm run muestra`).

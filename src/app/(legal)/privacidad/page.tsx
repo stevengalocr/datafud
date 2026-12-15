@@ -68,7 +68,8 @@ const sections: LegalSection[] = [
       pixel
         ? "Meta Platforms: WhatsApp, el canal que elegís para escribirnos, y el píxel de medición de campañas."
         : "Meta Platforms (WhatsApp): el canal de mensajería que elegís vos para escribirnos.",
-      "Cuando se active el sistema completo para tu local, te decimos por escrito qué proveedor de base de datos guarda tu carta y tus pedidos, y en qué región.",
+      "Supabase, Inc. (servidores en Estados Unidos, región us-east-1): guarda la carta, la configuración, los pedidos y las cuentas de acceso al panel (correo y contraseña cifrada) de los locales con sistema completo.",
+      "Estos proveedores están fuera de Costa Rica: al usar el servicio, tus datos se transfieren a sus servidores, que aplican medidas de seguridad equivalentes o superiores a las de la Ley 8968.",
     ],
   },
   {
@@ -112,6 +113,8 @@ export default function PrivacidadPage() {
       intro="Recogemos pocos datos y los usamos para una sola cosa: atenderte. Acá te explicamos cuáles son, por qué los pedimos y cómo podés controlarlos."
       sections={sections}
       sibling={{ href: "/terminos", label: "Términos del servicio" }}
+      version="1.1"
+      updated="15 de diciembre de 2026"
     />
   );
 }

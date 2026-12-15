@@ -9,6 +9,7 @@ import { planLimits } from "@/lib/auth/plan";
 import type { Lang, OrderStatus } from "@/lib/supabase/types";
 import { ORDER_STATUS_LABEL } from "@/lib/constants";
 import { roundToCurrency } from "@/lib/currency/format";
+import { modifiersSchema } from "@/lib/modifiers";
 import { isForward, isUndo, UNDO_SERVER_MS } from "./_lib/order-status";
 
 // Resuelve el negocio del usuario con sesión (server-side, con RLS activa). El tenant_id nunca
@@ -112,6 +113,32 @@ function parseProductForm(formData: FormData) {
   });
 }
 
+/**
+ * Opciones y extras del platillo (D-071), que el editor manda como JSON en el campo `modifiers`.
+ * Sin el campo (un formulario de antes de 1.16.0) devuelve `undefined` y no se tocan. Se validan
+ * con las mismas reglas que el CHECK de la base (modifiers_ok) y los precios extra se redondean a
+ * la moneda del local, como el del platillo.
+ */
+function parseModifiers(formData: FormData, currency: string | null | undefined) {
+  const raw = formData.get("modifiers");
+  if (raw === null) return { ok: true as const, value: undefined };
+  let json: unknown;
+  try {
+    json = JSON.parse(typeof raw === "string" ? raw : "");
+  } catch {
+    return { ok: false as const, error: "No se pudieron leer las opciones. Recargá la página y probá de nuevo." };
+  }
+  const parsed = modifiersSchema.safeParse(json);
+  if (!parsed.success) return { ok: false as const, error: parsed.error.errors[0]?.message ?? "Revisá las opciones del platillo." };
+  return {
+    ok: true as const,
+    value: parsed.data.map((g) => ({
+      ...g,
+      options: g.options.map((o) => ({ ...o, price: roundToCurrency(o.price, currency) })),
+    })),
+  };
+}
+
 // El precio se guarda con los decimales de la moneda del local (los colones, sin céntimos: la
 // carta muestra "₡3 501" y el total no cuadraría con lo mostrado). La moneda sale de la
 // configuración del local, no del formulario.
@@ -121,8 +148,8 @@ async function priceFor(c: Ctx, price: number) {
     .select("currency_code")
     .eq("tenant_id", c.tenantId)
     .maybeSingle();
-  if (error) return { error, price: 0 };
-  return { error: null, price: roundToCurrency(price, data?.currency_code) };
+  if (error) return { error, price: 0, currency: null };
+  return { error: null, price: roundToCurrency(price, data?.currency_code), currency: data?.currency_code ?? null };
 }
 
 type Ctx = Extract<Awaited<ReturnType<typeof ctx>>, { ok: true }>;
@@ -177,6 +204,8 @@ export async function createProduct(formData: FormData): Promise<ActionResult> {
   const p = parsed.data;
   const pr = await priceFor(c, p.price);
   if (pr.error) return dbFail("createProduct", pr.error, "No se pudo guardar el platillo. Probá de nuevo.");
+  const mods = parseModifiers(formData, pr.currency);
+  if (!mods.ok) return fail(mods.error);
   const { error } = await c.supabase.from("products").insert({
     tenant_id: c.tenantId,
     category_id: p.categoryId,
@@ -185,6 +214,7 @@ export async function createProduct(formData: FormData): Promise<ActionResult> {
     price: pr.price,
     image_url: p.imageUrl,
     sort_order: p.sortOrder,
+    ...(mods.value ? { modifiers: mods.value } : {}),
   });
   if (error) return dbFail("createProduct", error, "No se pudo guardar el platillo. Probá de nuevo.");
   revalidatePath("/dashboard/menu");
@@ -201,6 +231,8 @@ export async function updateProduct(formData: FormData): Promise<ActionResult> {
   const p = parsed.data;
   const pr = await priceFor(c, p.price);
   if (pr.error) return dbFail("updateProduct", pr.error, "No se pudo guardar el platillo. Probá de nuevo.");
+  const mods = parseModifiers(formData, pr.currency);
+  if (!mods.ok) return fail(mods.error);
   // La foto que tenía, para quitarla del bucket si se reemplazó.
   const { data: before, error: beforeErr } = await c.supabase
     .from("products")
@@ -218,6 +250,7 @@ export async function updateProduct(formData: FormData): Promise<ActionResult> {
       price: pr.price,
       image_url: p.imageUrl,
       sort_order: p.sortOrder,
+      ...(mods.value ? { modifiers: mods.value } : {}),
     })
     .eq("id", id.data)
     .select("id");
@@ -393,6 +426,31 @@ export async function rotateTableToken(id: string): Promise<ActionResult> {
   return ok();
 }
 
+/**
+ * Marca como atendido el llamado de una mesa (D-073): «llamar al salonero» o «pedir la cuenta».
+ * Solo borra si el llamado sigue siendo el mismo que se vio (mismo momento): uno nuevo que entró
+ * mientras tanto no se pierde.
+ */
+export async function attendTableCall(tableId: string, calledAt: string): Promise<ActionResult> {
+  const c = await ctx();
+  if (!c.ok) return fail(c.error);
+  const id = uuid.safeParse(tableId);
+  const at = z.string().datetime({ offset: true }).safeParse(calledAt);
+  if (!id.success || !at.success) return fail("Llamado inválido. Recargá la página.");
+  const { data, error } = await c.supabase
+    .from("tables")
+    .update({ service_call: null, service_call_at: null })
+    .eq("id", id.data)
+    .eq("tenant_id", c.tenantId)
+    .eq("service_call_at", at.data)
+    .select("id");
+  if (error) return dbFail("attendTableCall", error, "No se pudo marcar el llamado. Probá de nuevo.");
+  revalidatePath("/dashboard/orders");
+  // Sin filas: alguien ya lo atendió o la mesa volvió a llamar (el tablero ya se actualiza).
+  if (!data?.length) return fail("Ese llamado cambió: alguien ya lo atendió o la mesa volvió a llamar. El tablero ya se actualizó.");
+  return ok();
+}
+
 // ---------- Órdenes ----------
 const statusSchema = z.enum(["pending", "preparing", "ready", "delivered", "paid", "cancelled"]);
 
@@ -487,6 +545,13 @@ const settingsSchema = z.object({
     .optional(),
   primary: hex,
   accent: hex,
+  // Cargo por servicio (D-072): los mismos topes que el CHECK tenant_settings_service_pct_check.
+  servicePct: z.coerce
+    .number({ message: "El cargo por servicio es un número." })
+    .min(0, "El cargo por servicio no puede ser negativo.")
+    .max(20, "El cargo por servicio llega hasta 20 %.")
+    .multipleOf(0.5, "Usá un porcentaje entero o con medio punto (por ejemplo 10 o 7,5).")
+    .optional(),
 });
 
 export async function updateSettings(formData: FormData): Promise<ActionResult> {
@@ -503,6 +568,11 @@ export async function updateSettings(formData: FormData): Promise<ActionResult> 
     logoUrl: opt("logo_url"),
     primary: formData.get("theme_primary") ?? "#22503a",
     accent: formData.get("theme_accent") ?? "#b8923f",
+    // Sin el campo (formulario de antes de 1.16.0) no se toca; vacío = sin cargo.
+    servicePct:
+      formData.get("service_pct") === null
+        ? undefined
+        : String(formData.get("service_pct")).trim().replace(",", ".") || 0,
   });
   if (!parsed.success) return zodFail(parsed.error);
   const s = parsed.data;
@@ -541,6 +611,7 @@ export async function updateSettings(formData: FormData): Promise<ActionResult> 
       phone: s.phone ?? null,
       logo_url: s.logoUrl ?? null,
       theme: { primary: s.primary, accent: s.accent },
+      ...(s.servicePct === undefined ? {} : { service_pct: s.servicePct }),
     })
     .eq("tenant_id", c.tenantId)
     .select("tenant_id");

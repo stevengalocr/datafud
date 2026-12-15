@@ -1,10 +1,14 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { updateOrderStatus } from "../actions";
+import { attendTableCall, updateOrderStatus } from "../actions";
+import { SoundToggle, useAvisoSonoro, useBeepOnNew } from "../aviso-sonoro";
+import { CALL_LABEL, type TableCall } from "../_lib/table-calls";
+import { readItemOptions } from "@/lib/modifiers";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icon";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/shell/empty-state";
 import { PanelError } from "@/components/shell/panel-states";
@@ -23,7 +27,13 @@ export function OrderBoard({
   errorRef,
   currency,
   readOnly = false,
+  calls = [],
+  tableOrdering = true,
 }: {
+  /** Mesas que llamaron al salonero o pidieron la cuenta, sin atender (1.16.0, D-073). null = no se pudieron cargar. */
+  calls?: TableCall[] | null;
+  /** Sin pedidos desde la mesa (plan Carta) tampoco hay llamados: el panel de llamados no sale. */
+  tableOrdering?: boolean;
   /** Local suspendido o cancelado: las órdenes se ven, pero no se mueven (el servidor también lo rechaza). */
   readOnly?: boolean;
   /** null si la última carga falló. */
@@ -43,6 +53,14 @@ export function OrderBoard({
   const [error, setError] = useState<string | null>(null);
   const [last, setLast] = useState<LastChange | null>(null);
   const { confirm, dialog } = useConfirm();
+  // Suena con una orden nueva o un llamado nuevo de una mesa (si la persona activó el sonido).
+  const sound = useAvisoSonoro();
+  // Llamados: si una carga falla, siguen los últimos que cargaron bien (como el tablero) y se avisa.
+  const [lastCalls, setLastCalls] = useState<TableCall[]>(calls ?? []);
+  if (calls && calls !== lastCalls) setLastCalls(calls);
+  const shownCalls = calls ?? lastCalls;
+  const activeIds = (snapshot ?? lastGood)?.active.map((o) => o.id) ?? [];
+  useBeepOnNew([...activeIds, ...shownCalls.map((c) => `${c.tableId}@${c.at}`)], sound.enabled, sound.beep);
 
   // «Deshacer» dura un minuto: después la orden sigue su curso normal.
   useEffect(() => {
@@ -67,10 +85,21 @@ export function OrderBoard({
     </p>
   );
 
+  const callsPanel = tableOrdering ? (
+    <TableCallsPanel
+      calls={shownCalls}
+      stale={calls === null}
+      disabled={readOnly}
+      onError={setError}
+      soundToggle={<SoundToggle enabled={sound.enabled} onToggle={sound.toggle} />}
+    />
+  ) : null;
+
   if (active.length === 0 && closed.length === 0) {
     return (
       <div className="space-y-4">
         {stale}
+        {callsPanel}
         <EmptyState icon="receipt" title="Todavía no hay órdenes">
           Cuando un cliente pida desde el QR de su mesa, la orden aparece acá. El tablero se actualiza
           solo cada 15 segundos.
@@ -126,6 +155,7 @@ export function OrderBoard({
   return (
     <div className="space-y-8">
       {stale}
+      {callsPanel}
       {error && (
         <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800 [overflow-wrap:anywhere]">
           {error}
@@ -206,6 +236,11 @@ function OrderCard({
               <span className="font-semibold text-brand-950 tabular-nums">{money(Number(o.total))}</span>
               <span className="text-stone-600"> · {when}</span>
             </p>
+            {Number(o.service_amount) > 0 && (
+              <p className="text-xs text-stone-600">
+                Incluye servicio de <span className="tabular-nums">{money(Number(o.service_amount))}</span>
+              </p>
+            )}
           </div>
           <Badge className={ORDER_STATUS_COLOR[o.status]}>{ORDER_STATUS_LABEL[o.status]}</Badge>
         </div>
@@ -215,6 +250,11 @@ function OrderCard({
             <li key={it.id} className="flex justify-between gap-3">
               <span className="min-w-0 text-brand-950 [overflow-wrap:anywhere]">
                 <span className="font-semibold tabular-nums">{it.quantity}×</span> {it.product_name_snapshot}
+                {readItemOptions(it.options).length > 0 && (
+                  <span className="block text-xs font-medium text-brand-800">
+                    {readItemOptions(it.options).map((x) => x.option).join(" · ")}
+                  </span>
+                )}
                 {it.note && <span className="block text-xs text-stone-600">{it.note}</span>}
               </span>
               <span className="shrink-0 text-stone-600 tabular-nums">{money(Number(it.line_total))}</span>
@@ -261,5 +301,98 @@ function OrderCard({
         )}
       </Card>
     </li>
+  );
+}
+
+/** Minutos desde un momento, para «hace 3 min». */
+function minutesSince(iso: string, now: number) {
+  return Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60_000));
+}
+
+// Mesas que llaman (D-073): arriba del tablero, la más vieja primero, con «Atendido». Junto va el
+// botón del sonido, que avisa tanto las órdenes nuevas como los llamados.
+function TableCallsPanel({
+  calls,
+  stale,
+  disabled,
+  onError,
+  soundToggle,
+}: {
+  calls: TableCall[];
+  /** La última carga de llamados falló: se muestran los anteriores. */
+  stale: boolean;
+  disabled: boolean;
+  onError: (e: string | null) => void;
+  soundToggle: React.ReactNode;
+}) {
+  const [pending, start] = useTransition();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const attend = (c: TableCall) => {
+    onError(null);
+    setBusy(c.tableId);
+    start(async () => {
+      try {
+        const res = await attendTableCall(c.tableId, c.at);
+        if (!res.ok) onError(`${c.label}: ${res.error}`);
+      } catch {
+        onError("No se pudo marcar el llamado. Revisá la conexión y probá de nuevo.");
+      } finally {
+        setBusy(null);
+      }
+    });
+  };
+
+  return (
+    <section aria-labelledby="mesas-llaman" className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="mesas-llaman" className="text-sm font-semibold uppercase tracking-wide text-stone-600">
+          Mesas que llaman <span className="font-normal tabular-nums">({calls.length})</span>
+        </h2>
+        {soundToggle}
+      </div>
+      {stale && (
+        <p role="status" className="rounded-lg border border-accent-200 bg-accent-50 px-4 py-3 text-sm text-accent-900">
+          No se pudieron cargar los llamados de las mesas. Se muestran los últimos que cargaron; se vuelve a
+          intentar solo en unos segundos.
+        </p>
+      )}
+      {calls.length === 0 && !stale ? (
+        <p className="rounded-lg border border-dashed border-stone-300 bg-cream-50 px-4 py-3 text-sm text-stone-600">
+          Ninguna mesa está llamando. Cuando un cliente toque «Llamar al salonero» o «Pedir la cuenta»
+          en la carta, aparece acá.
+        </p>
+      ) : (
+        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {calls.map((c) => {
+            const mins = minutesSince(c.at, now);
+            return (
+              <li
+                key={c.tableId}
+                className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 ${c.kind === "bill" ? "border-accent-300 bg-accent-50" : "border-brand-200 bg-brand-50"}`}
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <Icon name={c.kind === "bill" ? "receipt" : "bell"} size={22} className="shrink-0 text-brand-800" />
+                  <div className="min-w-0">
+                    <p className="font-display text-lg leading-tight text-brand-950 [overflow-wrap:anywhere]">{c.label}</p>
+                    <p className="text-sm text-brand-900">
+                      {CALL_LABEL[c.kind]} · {mins === 0 ? "recién" : `hace ${mins} min`}
+                    </p>
+                  </div>
+                </div>
+                <Button size="sm" onClick={() => attend(c)} disabled={disabled || pending}>
+                  {pending && busy === c.tableId ? "Guardando…" : "Atendido"}
+                </Button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
   );
 }

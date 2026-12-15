@@ -7,6 +7,8 @@ import type { OrderErrorCode } from "@/lib/i18n/dictionaries";
 export interface CartLine {
   product_id: string;
   quantity: number;
+  /** Ids de las opciones elegidas (1.16.0, D-071). place_order las valida contra la base. */
+  options?: string[];
 }
 
 // La carta recibe un código y lo traduce al idioma que eligió el comensal (AA-14). Nunca viaja
@@ -29,6 +31,7 @@ const MENSAJES_CONOCIDOS: [prefijo: string, codigo: OrderErrorCode][] = [
   ["Ningún platillo válido en la orden", "items_unavailable"],
   ["Algunos platillos ya no están disponibles", "items_unavailable"],
   ["Este local no recibe pedidos", "ordering_off"],
+  ["Las opciones de un platillo cambiaron", "options_invalid"],
 ];
 
 const CODIGOS: ReadonlySet<string> = new Set<OrderErrorCode>([
@@ -40,6 +43,7 @@ const CODIGOS: ReadonlySet<string> = new Set<OrderErrorCode>([
   "rate_tenant",
   "max_quantity",
   "items_unavailable",
+  "options_invalid",
   "ordering_off",
   "note_too_long",
 ]);
@@ -48,7 +52,18 @@ const orderSchema = z.object({
   slug: z.string().min(1).max(60),
   token: z.string().uuid(),
   items: z
-    .array(z.object({ product_id: z.string().uuid(), quantity: z.number().int().min(1).max(20) }))
+    .array(
+      z.object({
+        product_id: z.string().uuid(),
+        quantity: z.number().int().min(1).max(20),
+        // Los mismos topes que place_order: hasta 40 opciones por línea, sin repetir.
+        options: z
+          .array(z.string().uuid())
+          .max(40)
+          .refine((ids) => new Set(ids).size === ids.length)
+          .optional(),
+      })
+    )
     .min(1, "empty")
     .max(30, "too_many_lines"),
   note: z.string().max(300, "note_too_long").optional(),
@@ -96,7 +111,8 @@ export async function placeOrder(
   const base = {
     p_slug: parsed.data.slug,
     p_token: parsed.data.token,
-    p_items: parsed.data.items,
+    // Una línea sin opciones viaja como antes de 1.16.0 (sin la clave).
+    p_items: parsed.data.items.map(({ options, ...line }) => (options?.length ? { ...line, options } : line)),
     p_note: parsed.data.note ?? null,
   };
   let { data, error } = await supabase.rpc("place_order", { ...base, p_client_ref: parsed.data.clientRef ?? null });
@@ -122,4 +138,37 @@ export async function placeOrder(
     return { error: codigo ?? "generic" };
   }
   return { orderId: data };
+}
+
+// ── Llamados de la mesa (1.16.0, D-073) ─────────────────────────────────────
+
+export type CallServiceResult = { ok: true } | { error: OrderErrorCode };
+
+const callSchema = z.object({
+  slug: z.string().min(1).max(60),
+  token: z.string().uuid(),
+  kind: z.enum(["waiter", "bill"]),
+});
+
+/**
+ * Avisa al local que la mesa llama al salonero (`waiter`) o pide la cuenta (`bill`), por la RPC
+ * segura call_service (mismo slug + qr_token que place_order). La base no repite el mismo llamado
+ * dentro de 30 s, así que un doble toque no llena el tablero.
+ */
+export async function callService(slug: string, token: string, kind: string): Promise<CallServiceResult> {
+  const parsed = callSchema.safeParse({ slug, token, kind });
+  if (!parsed.success) return { error: "generic" };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("call_service", {
+    p_slug: parsed.data.slug,
+    p_token: parsed.data.token,
+    p_kind: parsed.data.kind,
+  });
+  if (error) {
+    const codigo = codigoDeBase(error);
+    // call_invalid no llega acá (Zod filtra el tipo antes); si llegara, sale como «generic» sin ruido.
+    if (!codigo && error.hint !== "datafud:call_invalid") console.error("[datafud] callService:", error.code ?? "sin-id", error.message ?? "");
+    return { error: codigo ?? "generic" };
+  }
+  return { ok: true };
 }

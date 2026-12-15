@@ -31,7 +31,9 @@ yarn-error.log*
 .vercel
 
 # claude code / herramientas locales
-.claude/
+.claude/*
+# Las skills del repo sí se versionan (carta-desde-foto, 1.16.0).
+!.claude/skills/
 
 # capturas de QA de la landing (npm run qa:landing)
 .qa/
@@ -43,3 +45,6 @@ yarn-error.log*
 # `node scripts/fixtures/carta-prueba/generar.mjs`
 /scripts/fixtures/carta-prueba/fotos/
 /scripts/fixtures/carta-prueba/logo.png
+
+# Caché del hook de diseño (se regenera sola); la config de .impeccable/ sí se versiona.
+.impeccable/hook.cache.json

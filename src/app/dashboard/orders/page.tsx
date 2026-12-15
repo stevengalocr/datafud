@@ -7,6 +7,7 @@ import { fetchAll, must } from "../_lib/queries";
 import { withDetails, type BoardSnapshot } from "../_lib/orders";
 import { ACTIVE_STATUSES, CLOSED_STATUSES } from "../_lib/order-status";
 import { OrderBoard } from "./order-board";
+import { loadTableCalls, type TableCall } from "../_lib/table-calls";
 import { AutoRefresh } from "./auto-refresh";
 import type { Order } from "@/lib/supabase/types";
 
@@ -60,8 +61,9 @@ export default async function OrdersPage() {
   // muestra el error del panel con un código para buscarlo en los registros.
   let snapshot: BoardSnapshot | null = null;
   let errorRef: string | null = null;
+  let calls: TableCall[] | null = [];
   try {
-    snapshot = await loadBoard(supabase, tenant.id);
+    [snapshot, calls] = await Promise.all([loadBoard(supabase, tenant.id), loadTableCalls(supabase, tenant.id)]);
   } catch (e) {
     errorRef = crypto.randomUUID().slice(0, 8);
     console.error(`[datafud] tablero ${errorRef}:`, e instanceof Error ? e.message : "-");
@@ -80,6 +82,8 @@ export default async function OrdersPage() {
         errorRef={errorRef}
         currency={settings?.currency_code ?? "USD"}
         readOnly={readOnly}
+        calls={calls}
+        tableOrdering={plan.tableOrdering}
       />
     </div>
   );

@@ -9,6 +9,75 @@ Todas las versiones notables del proyecto. Formato basado en
 
 ---
 
+## [1.16.0] — 2026-12-15 · El sistema en mesa, completo (rama abierta el 2026-10-26)
+
+### Sumado antes de publicar (2026-12-15)
+
+El esquema 1.16 incluye estos cambios; `verify.sql` pasa a 59 filas. Steven lo aplicó en producción el 2026-12-15 (59 de 59).
+
+#### Agregado
+- **Doble factor del super admin (S16 / AS-1).** `/admin/cuenta` activa un factor TOTP (QR y
+  clave para copiar); desde ahí el acceso pide el código en `/verificacion` (seis casillas
+  animadas, se envía solo al completar). La base lo exige: `is_super_admin()` solo vale con sesión
+  `aal2` si hay un factor verificado; sin factor, todo sigue igual.
+- **Uso del plan a la vista.** Menú y Mesas muestran cuántos platillos, categorías y mesas usa el
+  local frente al tope de su plan, con aviso al llegar al tope (los topes ya los hacía cumplir la base).
+- **MRR real** en el resumen del super admin: la mensualidad de los locales activos en colones.
+- `npm run test:e2e`: pruebas de punta a punta en Chromium; verifican también las versiones de los términos (1.4) y la privacidad (1.1) y que el formulario de contacto enlace a `/privacidad` (se omite si el build no trae `RESEND_API_KEY`).
+
+#### Cambiado
+- **Reportes separa el cargo por servicio** (es del personal, D-072): «Vendido» y el ticket
+  promedio van sin él y «Servicio para el personal» tiene su propia cifra (`v_daily_sales.service_total`).
+- **Forma de pago:** FAQ, términos, guía de Costa Rica y JSON-LD suman el link de pago con tarjeta.
+- #confianza: «DataFud es un servicio costarricense» (no hay sociedad que nombrar).
+- **Legales:** términos 1.4 (link de pago, derecho de retracto, tope de responsabilidad sin dolo ni culpa grave) y privacidad 1.1 (Supabase y la transferencia internacional); aviso de privacidad en el formulario. Informe en `docs/legal/REVISION-2026-12-15.md`.
+- **Hardware:** escenas realistas de los 4 productos en mesas, con el QR real de la demo y la etiqueta «Imagen ilustrativa».
+
+
+Pedido de Steven: antes de salir a prospectar, dejar sólida la base del plan Estándar y
+Empresarial sin tocar el núcleo de la venta (landing, precios, plan Carta, términos). Plan en
+`docs/plans/2026-10-26-sistema-en-mesa-1-16.md`. **Trae esquema nuevo: `schema.sql` y `verify.sql`
+(58 de 58) van antes que la app.**
+
+### Agregado
+- **Opciones y extras por platillo (D-071).** En el panel, cada platillo puede tener grupos
+  («Acompañamiento», obligatorio, elegí una; «Extras», opcional, hasta 2) con precio extra y
+  disponibilidad, y se pueden copiar de otro platillo. En la carta, «Agregar» abre una hoja para
+  elegir; el carrito separa «casado con papas» de «casado con ensalada». `place_order` valida la
+  elección contra la base y toma el precio extra de ahí; la orden guarda la foto de las opciones.
+- **Cargo por servicio (D-072).** Porcentaje en Configuración («Cobro en la mesa»); la carta y la
+  confirmación muestran subtotal, servicio y total, y el tablero «Incluye servicio de…». Se calcula
+  igual en el navegador y en la base (colones enteros, dólares con céntimos).
+- **Llamar al salonero y pedir la cuenta (D-073).** Dos botones en la carta de la mesa; el tablero
+  de Órdenes los muestra arriba («Mesas que llaman») con «Atendido». La base no repite el mismo
+  llamado en 30 segundos y la cuenta tiene prioridad.
+- **Vista de cocina (D-074)** en `/dashboard/cocina`: Nuevas y En preparación en letra grande,
+  minutos de espera con color, opciones y notas, pantalla completa y sonido opcional.
+- **Aviso sonoro** en Órdenes y Cocina al entrar una orden o un llamado (se activa con un botón).
+- **Hoja de QR para imprimir** (`/dashboard/tables/imprimir`): una tarjeta por mesa con logo y
+  nombre del local, seis por hoja.
+- **Muestra para un prospecto:** `npm run muestra -- muestra-<local>` arma la carta de un local
+  con unos platillos, la fotografía en un teléfono y la deshace sin publicar nada
+  (`docs/ventas/MUESTRA-PROSPECTO.md`, skill del repo `carta-desde-foto`).
+- Demos `/preview/cliente` y `/preview/dashboard` con opciones, servicio, llamados y cocina.
+- `npm run test:opciones` (en la CI): forma de las opciones, carrito por línea y totales iguales a
+  `place_order`. `test:esquema` suma opciones, servicio con redondeo, llamados y sus permisos.
+
+### Corregido
+- **Un slug con guion rompía el build** (`soda-maria` se escribía como nombre de variable en
+  `src/content/cartas/index.ts`). `carta-nueva` y `carta-borrar` usan ahora el slug en camelCase.
+
+### Sin cambios (D-075)
+- Landing, precios, plan Carta, términos, kit de venta, la carta de ejemplo `/c/ejemplo` y la
+  escena del sistema de la landing.
+
+### Seguridad
+- Revisión de Ciro: seguro para aplicar. `call_service` bloquea la fila con `for no key update`
+  (no frena un pedido de la misma mesa). Queda para después un tope por local para los llamados
+  (baja; hoy se corta rotando el QR de la mesa).
+
+---
+
 ## [1.15.3] — 2026-10-25 · La portada de antes, más pulida
 
 Pedido de Steven, probando 1.15.2 en su iPhone: «se ve todo cortado, todo disparejo», «se ve como

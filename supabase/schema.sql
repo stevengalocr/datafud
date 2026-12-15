@@ -166,6 +166,16 @@ create table if not exists public.tables (
 );
 create index if not exists idx_tables_tenant on public.tables(tenant_id);
 
+-- 1.16.0: columnas nuevas sobre tablas que ya existen en producción (add column if not exists).
+--   products.modifiers: grupos de opciones y extras del platillo (D-071). Forma y topes en
+--     modifiers_ok (sección 5); place_order valida la elección contra esta columna.
+--   tables.service_call / service_call_at: el último llamado de la mesa («waiter» = llamar al
+--     salonero, «bill» = pedir la cuenta) y cuándo (D-073). Los escribe solo call_service
+--     (sección 7b); el panel los borra al atender.
+alter table public.products add column if not exists modifiers jsonb not null default '[]'::jsonb;
+alter table public.tables add column if not exists service_call text;
+alter table public.tables add column if not exists service_call_at timestamptz;
+
 commit;
 
 -- ---------------------------------------------------------------------
@@ -195,6 +205,9 @@ create table if not exists public.orders (
 alter table public.orders add column if not exists previous_status order_status;
 alter table public.orders add column if not exists status_changed_at timestamptz;
 alter table public.orders add column if not exists client_ref uuid;
+-- 1.16.0: cargo por servicio de la orden (D-072). place_order lo calcula con
+-- tenant_settings.service_pct; total = subtotal + service_amount.
+alter table public.orders add column if not exists service_amount numeric(12,2) not null default 0;
 
 create index if not exists idx_orders_tenant on public.orders(tenant_id);
 create index if not exists idx_orders_created on public.orders(tenant_id, created_at);
@@ -223,6 +236,9 @@ create index if not exists idx_order_items_order on public.order_items(order_id)
 create index if not exists idx_order_items_tenant on public.order_items(tenant_id);
 -- Reportes por platillo y la FK compuesta (tenant_id, product_id) de la sección 13.
 create index if not exists idx_order_items_tenant_product on public.order_items(tenant_id, product_id);
+-- 1.16.0: las opciones elegidas, como foto (grupo, opción y precio extra en el momento del
+-- pedido), igual que el nombre y el precio del platillo. Las escribe solo place_order.
+alter table public.order_items add column if not exists options jsonb not null default '[]'::jsonb;
 
 commit;
 
@@ -244,6 +260,9 @@ create table if not exists public.tenant_settings (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+-- 1.16.0: porcentaje de cargo por servicio que suma place_order al subtotal (D-072). 0 = sin
+-- cargo (por defecto); en Costa Rica, 10 en los locales con servicio a la mesa.
+alter table public.tenant_settings add column if not exists service_pct numeric(4,2) not null default 0;
 
 commit;
 
@@ -262,9 +281,17 @@ returns user_role language sql stable security definer set search_path = public 
   select role from public.profiles where id = auth.uid();
 $$;
 
+-- Doble factor (S16, 1.16.0): con un factor verificado, el super admin solo vale con sesión aal2.
+-- Sin factor inscrito sigue entrando con contraseña: aplicar el esquema no deja a nadie afuera.
 create or replace function public.is_super_admin()
 returns boolean language sql stable security definer set search_path = public as $$
-  select coalesce((select role = 'super_admin' from public.profiles where id = auth.uid()), false);
+  select coalesce((select role = 'super_admin' from public.profiles where id = auth.uid()), false)
+     and (
+       coalesce(auth.jwt() ->> 'aal', 'aal1') = 'aal2'
+       or not exists (
+         select 1 from auth.mfa_factors f where f.user_id = auth.uid() and f.status = 'verified'
+       )
+     );
 $$;
 
 -- search_path fijo y vacío (AS-7): solo usa now(), que vive en pg_catalog.
@@ -298,6 +325,68 @@ returns boolean language sql immutable set search_path = '' as $$
           or char_length(e.value #>> '{}') > p_max)
   end;
 $$;
+
+-- Opciones y extras de un platillo (D-071), la regla del CHECK products_modifiers_check y la
+-- misma forma que valida el panel (modifiersSchema en src/lib/modifiers.ts: se cambian juntos):
+--   [ { id, name_i18n, min, max, options: [ { id, name_i18n, price, available } ] } ]
+--   · hasta 6 grupos y de 1 a 12 opciones por grupo; ids uuid en minúscula, sin repetir en el platillo;
+--   · nombre en español obligatorio (1 a 60) y los demás idiomas con i18n_ok(…, 60);
+--   · 0 <= min <= max, 1 <= max <= opciones del grupo (enteros);
+--   · precio extra entre 0 y 1 000 000; available, true o false;
+--   · ninguna otra clave.
+-- Revisa el tipo antes de convertir: con datos raros devuelve false, nunca un error.
+create or replace function public.modifiers_ok(p jsonb)
+returns boolean language plpgsql immutable set search_path = '' as $$
+declare
+  g jsonb;
+  o jsonb;
+  v_ids text[] := array[]::text[];
+  v_n int;
+  v_min numeric;
+  v_max numeric;
+  v_uuid constant text := '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$';
+begin
+  if p is null or jsonb_typeof(p) <> 'array' or jsonb_array_length(p) > 6 then
+    return false;
+  end if;
+  for g in select value from jsonb_array_elements(p)
+  loop
+    if jsonb_typeof(g) <> 'object'
+       or exists (select 1 from jsonb_object_keys(g) k where k not in ('id', 'name_i18n', 'min', 'max', 'options'))
+       or jsonb_typeof(g -> 'id') is distinct from 'string' or (g ->> 'id') !~ v_uuid
+       or not public.i18n_ok(g -> 'name_i18n', 60)
+       or char_length(btrim(coalesce(g -> 'name_i18n' ->> 'es', ''))) not between 1 and 60
+       or jsonb_typeof(g -> 'min') is distinct from 'number'
+       or jsonb_typeof(g -> 'max') is distinct from 'number'
+       or jsonb_typeof(g -> 'options') is distinct from 'array' then
+      return false;
+    end if;
+    v_n := jsonb_array_length(g -> 'options');
+    v_min := (g ->> 'min')::numeric;
+    v_max := (g ->> 'max')::numeric;
+    if v_n not between 1 and 12 or v_min <> trunc(v_min) or v_max <> trunc(v_max)
+       or v_min < 0 or v_min > v_max or v_max < 1 or v_max > v_n then
+      return false;
+    end if;
+    v_ids := v_ids || (g ->> 'id');
+    for o in select value from jsonb_array_elements(g -> 'options')
+    loop
+      if jsonb_typeof(o) <> 'object'
+         or exists (select 1 from jsonb_object_keys(o) k where k not in ('id', 'name_i18n', 'price', 'available'))
+         or jsonb_typeof(o -> 'id') is distinct from 'string' or (o ->> 'id') !~ v_uuid
+         or not public.i18n_ok(o -> 'name_i18n', 60)
+         or char_length(btrim(coalesce(o -> 'name_i18n' ->> 'es', ''))) not between 1 and 60
+         or jsonb_typeof(o -> 'price') is distinct from 'number'
+         or (o ->> 'price')::numeric not between 0 and 1000000
+         or jsonb_typeof(o -> 'available') is distinct from 'boolean' then
+        return false;
+      end if;
+      v_ids := v_ids || (o ->> 'id');
+    end loop;
+  end loop;
+  -- Ningún id repetido entre grupos y opciones del platillo.
+  return (select count(distinct x) = count(*) from unnest(v_ids) x);
+end $$;
 
 -- Solo lectura en la base para un local suspendido o cancelado (AA-8 / AS-12). Corre antes de
 -- cada insert, update y delete de las tablas de negocio (trigger trg_0_tenant_writable, abajo).
@@ -606,8 +695,12 @@ begin
     'tenant', jsonb_build_object('id', v_tenant.id, 'name', v_tenant.name, 'slug', v_tenant.slug),
     'table', jsonb_build_object('id', v_table.id, 'label', v_table.label),
     'ordering', coalesce(v_ordering, true),
+    -- 1.16.0 (D-073): la mesa puede llamar al salonero y pedir la cuenta (call_service), con
+    -- la misma regla que los pedidos.
+    'service_calls', coalesce(v_ordering, true),
     'settings', jsonb_build_object(
        'currency_code', coalesce(v_settings.currency_code, 'USD'),
+       'service_pct', coalesce(v_settings.service_pct, 0),
        'default_language', coalesce(v_settings.default_language, 'es'),
        'enabled_languages', coalesce(v_settings.enabled_languages, array['es']),
        'theme', coalesce(v_settings.theme, '{}'::jsonb),
@@ -625,7 +718,8 @@ begin
        select jsonb_agg(jsonb_build_object(
                 'id', p.id, 'category_id', p.category_id, 'name_i18n', p.name_i18n,
                 'description_i18n', p.description_i18n, 'price', p.price,
-                'image_url', p.image_url, 'sort_order', p.sort_order)
+                'image_url', p.image_url, 'sort_order', p.sort_order,
+                'modifiers', coalesce(p.modifiers, '[]'::jsonb))
               order by p.sort_order)
        from public.products p
        where p.tenant_id = v_tenant.id and p.is_active and p.is_available
@@ -667,6 +761,17 @@ declare
   v_subtotal numeric(12,2) := 0;
   v_line numeric(12,2);
   v_ordering boolean;
+  -- 1.16.0: opciones de la línea (D-071) y cargo por servicio (D-072).
+  v_opts jsonb;
+  v_group jsonb;
+  v_option jsonb;
+  v_in_group int;
+  v_found int;
+  v_extra numeric(12,2);
+  v_snapshot jsonb;
+  v_service_pct numeric(4,2);
+  v_decimals int;
+  v_service numeric(12,2);
 begin
   select * into v_tenant from public.tenants where slug = p_slug;
   if not found or v_tenant.status not in ('active','trial') then
@@ -724,9 +829,13 @@ begin
       using hint = 'datafud:rate_tenant';
   end if;
 
-  select coalesce(currency_code, 'USD') into v_currency
+  select coalesce(currency_code, 'USD'), coalesce(service_pct, 0) into v_currency, v_service_pct
     from public.tenant_settings where tenant_id = v_tenant.id;
   if v_currency is null then v_currency := 'USD'; end if;
+  if v_service_pct is null then v_service_pct := 0; end if;
+  -- Decimales con los que se cobra: colones, pesos chilenos y guaraníes sin céntimos (como
+  -- currencyDecimals en src/lib/currency/format.ts).
+  v_decimals := case when v_currency in ('CRC', 'CLP', 'PYG') then 0 else 2 end;
 
   insert into public.orders (tenant_id, table_id, status, currency_code, subtotal, total, customer_note, client_ref)
   values (v_tenant.id, v_table.id, 'pending', v_currency, 0, 0,
@@ -748,21 +857,126 @@ begin
     if not found then
       raise exception 'Algunos platillos ya no están disponibles' using hint = 'datafud:items_unavailable';
     end if;
-    v_line := v_product.price * v_qty;
+
+    -- 1.16.0 (D-071): opciones elegidas = ids de opción del platillo, sin repetir. Cada grupo
+    -- tiene que quedar entre su mínimo y su máximo, toda opción tiene que existir y estar
+    -- disponible, y el precio extra sale de la base, nunca del navegador (regla 4). Si algo no
+    -- cuadra (la carta estaba vieja), la orden entera se rechaza y la carta se recarga.
+    v_opts := coalesce(v_item -> 'options', '[]'::jsonb);
+    if jsonb_typeof(v_opts) <> 'array' or jsonb_array_length(v_opts) > 40
+       or exists (select 1 from jsonb_array_elements(v_opts) e where jsonb_typeof(e) <> 'string')
+       or (select count(distinct e) from jsonb_array_elements_text(v_opts) e) <> jsonb_array_length(v_opts) then
+      raise exception 'Las opciones de un platillo cambiaron' using hint = 'datafud:options_invalid';
+    end if;
+    v_extra := 0;
+    v_found := 0;
+    v_snapshot := '[]'::jsonb;
+    for v_group in select value from jsonb_array_elements(coalesce(v_product.modifiers, '[]'::jsonb))
+    loop
+      v_in_group := 0;
+      for v_option in select value from jsonb_array_elements(v_group -> 'options')
+      loop
+        if v_opts ? (v_option ->> 'id') then
+          if (v_option -> 'available') = 'false'::jsonb then
+            raise exception 'Las opciones de un platillo cambiaron' using hint = 'datafud:options_invalid';
+          end if;
+          v_in_group := v_in_group + 1;
+          v_found := v_found + 1;
+          v_extra := v_extra + (v_option ->> 'price')::numeric;
+          v_snapshot := v_snapshot || jsonb_build_array(jsonb_build_object(
+            'group', coalesce(v_group -> 'name_i18n' ->> 'es', v_group -> 'name_i18n' ->> 'en', ''),
+            'option', coalesce(v_option -> 'name_i18n' ->> 'es', v_option -> 'name_i18n' ->> 'en', ''),
+            'price', (v_option ->> 'price')::numeric));
+        end if;
+      end loop;
+      if v_in_group < (v_group ->> 'min')::int or v_in_group > (v_group ->> 'max')::int then
+        raise exception 'Las opciones de un platillo cambiaron' using hint = 'datafud:options_invalid';
+      end if;
+    end loop;
+    if v_found <> jsonb_array_length(v_opts) then
+      raise exception 'Las opciones de un platillo cambiaron' using hint = 'datafud:options_invalid';
+    end if;
+
+    v_line := (v_product.price + v_extra) * v_qty;
     v_subtotal := v_subtotal + v_line;
     insert into public.order_items (order_id, tenant_id, product_id, product_name_snapshot,
-                                     unit_price_snapshot, quantity, line_total, note)
+                                     unit_price_snapshot, quantity, line_total, note, options)
     values (v_order_id, v_tenant.id, v_product.id,
             coalesce(v_product.name_i18n->>'es', v_product.name_i18n->>'en', 'Producto'),
-            v_product.price, v_qty, v_line, nullif(left(trim(coalesce(v_item->>'note', '')), 200), ''));
+            v_product.price + v_extra, v_qty, v_line,
+            nullif(left(trim(coalesce(v_item->>'note', '')), 200), ''), v_snapshot);
   end loop;
 
-  update public.orders set subtotal = v_subtotal, total = v_subtotal where id = v_order_id;
+  -- 1.16.0 (D-072): cargo por servicio sobre el subtotal, redondeado a la moneda del local.
+  v_service := round(v_subtotal * v_service_pct / 100, v_decimals);
+  update public.orders
+     set subtotal = v_subtotal, service_amount = v_service, total = v_subtotal + v_service
+   where id = v_order_id;
   return v_order_id;
 end $$;
 
 revoke all on function public.place_order(text, uuid, jsonb, text, uuid) from public;
 grant execute on function public.place_order(text, uuid, jsonb, text, uuid) to anon, authenticated;
+
+-- 1.16.0 (D-073): la mesa llama al salonero («waiter») o pide la cuenta («bill»). Valida el slug
+-- y el qr_token como place_order y exige un plan con pedidos desde la mesa (el panel los ve en el
+-- tablero de órdenes). Devuelve cuándo quedó registrado el llamado.
+-- Sin ráfagas: el mismo llamado dentro de 30 segundos no escribe de nuevo, y «pedir la cuenta» no
+-- se pisa con «llamar al salonero» por dos horas (la cuenta es lo más urgente). El panel borra el llamado al
+-- atenderlo. Los rechazos llevan la misma pista `datafud:<código>` que place_order
+-- (CODIGOS en src/app/m/[tenant]/[table]/actions.ts).
+create or replace function public.call_service(p_slug text, p_token uuid, p_kind text)
+returns timestamptz
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_tenant public.tenants;
+  v_table public.tables;
+  v_ordering boolean;
+begin
+  if p_kind is null or p_kind not in ('waiter', 'bill') then
+    raise exception 'Llamado no válido' using hint = 'datafud:call_invalid';
+  end if;
+
+  select * into v_tenant from public.tenants where slug = p_slug;
+  if not found or v_tenant.status not in ('active','trial') then
+    raise exception 'Restaurante no disponible' using hint = 'datafud:restaurant_unavailable';
+  end if;
+
+  select case when jsonb_typeof(p.features -> 'table_ordering') = 'boolean'
+              then (p.features -> 'table_ordering')::boolean end
+    into v_ordering
+    from public.plans p where p.id = v_tenant.plan_id;
+  if v_ordering is false then
+    raise exception 'Este local no recibe pedidos por la carta' using hint = 'datafud:ordering_off';
+  end if;
+
+  -- Candado de la fila: dos toques a la vez desde la misma mesa no escriben dos veces. «no key
+  -- update» y no «update»: no choca con el KEY SHARE de la FK de un pedido de esa mesa.
+  select * into v_table from public.tables
+    where qr_token = p_token and tenant_id = v_tenant.id and is_active
+    for no key update;
+  if not found then
+    raise exception 'Mesa no válida' using hint = 'datafud:table_invalid';
+  end if;
+
+  -- Una cuenta pedida hace más de dos horas y que nadie borró ya no tapa un llamado nuevo.
+  if v_table.service_call = 'bill' and p_kind = 'waiter'
+     and v_table.service_call_at > now() - interval '2 hours' then
+    return v_table.service_call_at;
+  end if;
+  if v_table.service_call = p_kind and v_table.service_call_at > now() - interval '30 seconds' then
+    return v_table.service_call_at;
+  end if;
+
+  update public.tables set service_call = p_kind, service_call_at = now() where id = v_table.id;
+  return now();
+end $$;
+
+revoke all on function public.call_service(text, uuid, text) from public;
+grant execute on function public.call_service(text, uuid, text) to anon, authenticated;
 
 commit;
 
@@ -786,7 +1000,10 @@ select
   count(*) as orders_count,
   sum(o.total) as revenue,
   avg(o.total) as avg_ticket,
-  o.currency_code
+  o.currency_code,
+  -- 1.16: el cargo por servicio es del personal (D-072). Va aparte para que Reportes muestre lo
+  -- vendido sin él. Columna al final: `create or replace view` solo puede agregar columnas al final.
+  coalesce(sum(o.service_amount), 0) as service_total
 from public.orders o
 where o.status in ('delivered','paid')
 group by o.tenant_id, (o.created_at at time zone 'America/Costa_Rica')::date, o.currency_code;
@@ -880,8 +1097,8 @@ commit;
 -- 11) Permisos de la Data API (S1)
 -- Desde el 2026-05-30 un proyecto nuevo de Supabase no da permisos sobre las
 -- tablas nuevas a los roles de la API: se dan aquí, explícitos.
---   anon           -> nada sobre tablas ni vistas; solo ejecuta get_menu y
---                     place_order (sección 7b).
+--   anon           -> nada sobre tablas ni vistas; solo ejecuta get_menu,
+--                     place_order y call_service (sección 7b).
 --   authenticated  -> lee y escribe; el RLS de la sección 6 decide qué filas
 --                     y qué operaciones. Vistas: solo lectura.
 --   service_role   -> igual que authenticated (salta el RLS por diseño; solo
@@ -920,6 +1137,8 @@ revoke all on function public.is_super_admin() from public, anon;
 revoke all on function public.current_tenant_writable() from public, anon;
 -- i18n_ok la evalúan los CHECK de la sección 14 al escribir: la necesita quien escribe.
 revoke all on function public.i18n_ok(jsonb, int) from public, anon;
+-- modifiers_ok (1.16.0), igual: la evalúa el CHECK de products al escribir.
+revoke all on function public.modifiers_ok(jsonb) from public, anon;
 -- Funciones de trigger: nadie las llama por la API (los triggers no piden EXECUTE al dispararse).
 revoke all on function public.set_updated_at() from public, anon, authenticated;
 revoke all on function public.enforce_plan_limit() from public, anon, authenticated;
@@ -930,6 +1149,7 @@ grant execute on function public.current_user_role() to authenticated, service_r
 grant execute on function public.is_super_admin() to authenticated, service_role;
 grant execute on function public.current_tenant_writable() to authenticated, service_role;
 grant execute on function public.i18n_ok(jsonb, int) to authenticated, service_role;
+grant execute on function public.modifiers_ok(jsonb) to authenticated, service_role;
 
 commit;
 
@@ -1166,7 +1386,14 @@ select * from (values
       ('orders',      'orders_amounts_check',             'subtotal >= 0 and total >= 0'),
       ('order_items', 'order_items_quantity_max_check',   'quantity <= 20'),
       ('order_items', 'order_items_note_check',           'note is null or char_length(note) <= 200'),
-      ('order_items', 'order_items_amounts_check',        'unit_price_snapshot >= 0 and line_total >= 0')
+      ('order_items', 'order_items_amounts_check',        'unit_price_snapshot >= 0 and line_total >= 0'),
+      -- 1.16.0 (D-071 a D-073). case y no "and": jsonb_array_length falla con algo que no es un arreglo.
+      ('products',    'products_modifiers_check',         'public.modifiers_ok(modifiers)'),
+      ('order_items', 'order_items_options_check',
+         $c$case when jsonb_typeof(options) = 'array' then jsonb_array_length(options) <= 40 else false end$c$),
+      ('tenant_settings', 'tenant_settings_service_pct_check', 'service_pct >= 0 and service_pct <= 20'),
+      ('orders',      'orders_service_amount_check',      'service_amount >= 0'),
+      ('tables',      'tables_service_call_check',        $c$service_call is null or service_call in ('waiter', 'bill')$c$)
     ) v(tabla, nombre, regla);
 
 do $$

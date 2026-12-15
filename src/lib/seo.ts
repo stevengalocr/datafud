@@ -56,7 +56,7 @@ export function localBusinessJsonLd() {
     telephone: `+${SITE.whatsapp}`,
     areaServed: { "@type": "Country", name: SITE.country },
     currenciesAccepted: "CRC",
-    paymentAccepted: "SINPE Móvil, transferencia bancaria",
+    paymentAccepted: "SINPE Móvil, transferencia bancaria, tarjeta (link de pago)",
     priceRange: `${formatCrc(Math.min(...monthly))} – ${formatCrc(Math.max(...monthly))} al mes`,
     parentOrganization: { "@id": `${SITE.url}/#organization` },
   };

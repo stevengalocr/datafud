@@ -18,7 +18,7 @@
 
 import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { correr, fallar, parseArgs } from "./carta-lib.mjs";
+import { correr, fallar, identificador, parseArgs } from "./carta-lib.mjs";
 
 await correr(async () => {
   const args = parseArgs(process.argv.slice(2));
@@ -35,10 +35,12 @@ await correr(async () => {
     fallar(`No hay ninguna carta "${slug}" para dar de baja.`);
   }
 
+  // La variable es el slug en camelCase (identificador); una carta sin guion se llama igual que su slug.
+  const nombre = identificador(slug);
   const indexNuevo = indexSrc
-    .replace(new RegExp(`^import \\{ ${slug} \\} from "\\./${slug}";\\r?\\n`, "m"), "")
+    .replace(new RegExp(`^import \\{ ${nombre} \\} from "\\./${slug}";\\r?\\n`, "m"), "")
     .replace(/export const CARTAS: CartaEstatica\[\] = \[([^\]]*)\];/, (_, actual) => {
-      const items = actual.split(",").map((s) => s.trim()).filter((s) => s && s !== slug);
+      const items = actual.split(",").map((s) => s.trim()).filter((s) => s && s !== nombre);
       return `export const CARTAS: CartaEstatica[] = [${items.join(", ")}];`;
     });
 

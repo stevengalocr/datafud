@@ -29,12 +29,17 @@ menú y sus pedidos desde un panel, y el dueño del servicio administra a todos 
 2. **Explora el menú.** Usa las pestañas de categoría (Desayunos, Bebidas, etc.) para saltar
    entre secciones. Cada platillo muestra foto, descripción y precio.
 3. **Cambia de idioma** (si el restaurante lo ofrece) con el selector arriba a la derecha.
-4. **Agrega platillos** con el botón **Agregar**. Ajusta cantidades con **−** y **+**.
+4. **Agrega platillos** con el botón **Agregar**. Ajusta cantidades con **−** y **+**. Si el
+   platillo tiene **opciones** (acompañamiento, tamaño, extras), se abre una hoja para elegirlas;
+   las obligatorias vienen marcadas y el precio se actualiza con cada extra.
 5. **Revisa tu orden**: toca la barra **"Tu orden"** abajo para abrir el carrito. Ahí puedes
    cambiar cantidades y escribir una **nota para la cocina** (ej. "sin cebolla").
 6. **Envía la orden** con **Enviar orden**. Verás la confirmación *"¡Orden enviada!"* y la
-   comanda llega de inmediato al panel de la cocina.
-7. **Pagas en el local** — DataFud no cobra al comensal; solo toma el pedido.
+   comanda llega de inmediato al panel de la cocina. Si el local cobra servicio, la cuenta lo
+   muestra aparte (subtotal, servicio y total).
+7. **¿Necesitás algo?** Arriba de la carta están **Llamar al salonero** y **Pedir la cuenta**: el
+   aviso le llega al panel del local.
+8. **Pagas en el local** — DataFud no cobra al comensal; solo toma el pedido.
 
 ---
 
@@ -53,17 +58,34 @@ Al entrar ves el **resumen del día**: órdenes de hoy, vendido hoy y las órden
 - Avanza el estado conforme cocinas: **Pendiente → En preparación → Lista → Entregada → Pagada**. Solo se aceptan los pasos del servicio, en ese orden.
 - Si te equivocás de paso, **Deshacer** te devuelve al estado anterior durante un minuto.
 - Un restaurante suspendido o cancelado ve su panel en solo lectura.
-- Las notas del comensal se resaltan para no pasarlas por alto.
+- Las notas del comensal se resaltan para no pasarlas por alto, y las **opciones** elegidas
+  («Papas · Huevo frito») salen debajo de cada platillo.
+- Arriba, **Mesas que llaman**: la mesa que llamó al salonero o pidió la cuenta, hace cuánto, y
+  **Atendido** para quitarla.
+- **Activar sonido** hace sonar el panel cuando entra una orden o llama una mesa (el navegador lo
+  pide la primera vez; queda guardado en ese aparato).
+
+### Cocina
+- La **vista de cocina** muestra solo lo que hay que preparar: **Nuevas** y **En preparación**, la
+  más vieja primero, en letra grande, con opciones, notas y los minutos de espera (en ámbar desde
+  los 10 y en rojo desde los 20).
+- Un botón por orden (**Empezar a preparar**, **Marcar lista**), **pantalla completa** para una
+  tableta en la cocina y el mismo **sonido** de Órdenes.
 
 ### Menú (categorías y platillos)
 - Crea **categorías** (ej. Desayunos, Bebidas) y dentro de ellas tus **platillos**.
 - Cada platillo lleva nombre, descripción, **precio**, foto y disponibilidad.
 - Marca un platillo como **agotado** para ocultarlo temporalmente sin borrarlo.
+- **Opciones y extras:** en cada platillo podés agregar grupos (por ejemplo «Acompañamiento»,
+  obligatorio, elegí una; o «Extras», opcional, hasta 2) con su precio extra y su disponibilidad.
+  **Copiar opciones de otro platillo** evita cargarlas dos veces.
 - Los límites (cantidad de platillos/categorías) dependen de tu **plan**.
 
 ### Mesas y QR
 - Crea tus **mesas**; cada una genera un **código QR** único. Imprímelo y colócalo en la mesa
   (o grábalo en una tarjeta NFC).
+- **Hoja para imprimir todas las mesas:** una tarjeta por mesa con tu logo, el nombre de la mesa y
+  su QR, seis por hoja, lista para recortar.
 
 ### Reportes
 - **Ventas por día**, **ticket promedio** y **platillos más vendidos**. Te dicen qué funciona.
@@ -71,7 +93,10 @@ Al entrar ves el **resumen del día**: órdenes de hoy, vendido hoy y las órden
 ### Configuración
 - **Moneda** (todas las de Latam + USD), **idiomas** activos, **nombre, dirección y branding**
   (colores y logo de tu marca, según tu plan) y el **cambio de tu contraseña**.
-- El plan **Carta** no recibe pedidos desde la mesa: el comensal ve la carta, sin carrito.
+- **Cobro en la mesa:** el cargo por servicio en porcentaje (en Costa Rica, 10 %). Se suma aparte
+  del precio de los platillos. Con 0 no se cobra.
+- El plan **Carta** no recibe pedidos desde la mesa: el comensal ve la carta, sin carrito ni
+  llamados.
 
 ---
 

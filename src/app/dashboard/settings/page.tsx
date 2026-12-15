@@ -63,6 +63,7 @@ export default async function SettingsPage() {
           settings={settings}
           currencies={currencies}
           maxLanguages={plan.maxLanguages}
+          tableOrdering={plan.tableOrdering}
           readOnly={readOnly}
         />
         {!temporal && passwordForm}

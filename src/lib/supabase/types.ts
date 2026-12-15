@@ -1,6 +1,8 @@
 // Tipos de la base de datos Datfud. Reflejan supabase/schema.sql.
 // En producción se pueden regenerar con: supabase gen types typescript
 
+import type { ModifierGroup, OrderItemOption } from "@/lib/modifiers";
+
 export type UserRole = "super_admin" | "restaurant_admin";
 export type TenantStatus = "trial" | "active" | "suspended" | "cancelled";
 export type OrderStatus =
@@ -111,9 +113,14 @@ export interface Product {
   is_available: boolean;
   is_active: boolean;
   sort_order: number;
+  /** Opciones y extras (1.16.0, D-071). Opcional: la demo y una base anterior no lo traen. */
+  modifiers?: ModifierGroup[];
   created_at: string;
   updated_at: string;
 }
+
+/** Llamado de la mesa (1.16.0, D-073): llamar al salonero o pedir la cuenta. */
+export type ServiceCall = "waiter" | "bill";
 
 export interface RestaurantTable {
   id: string;
@@ -121,6 +128,9 @@ export interface RestaurantTable {
   label: string;
   qr_token: string;
   is_active: boolean;
+  /** Último llamado sin atender (lo escribe call_service; el panel lo borra al atender). */
+  service_call?: ServiceCall | null;
+  service_call_at?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -132,6 +142,8 @@ export interface Order {
   status: OrderStatus;
   currency_code: string | null;
   subtotal: number;
+  /** Cargo por servicio (1.16.0, D-072): total = subtotal + service_amount. */
+  service_amount?: number;
   total: number;
   customer_note: string | null;
   // Las tres columnas de 1.7.0 son opcionales: la demo no las trae.
@@ -155,6 +167,8 @@ export interface OrderItem {
   quantity: number;
   line_total: number;
   note: string | null;
+  /** Opciones elegidas, como foto (1.16.0). */
+  options?: OrderItemOption[];
 }
 
 export interface TenantSettings {
@@ -167,6 +181,8 @@ export interface TenantSettings {
   restaurant_name: string | null;
   address: string | null;
   phone: string | null;
+  /** Porcentaje de cargo por servicio (1.16.0, D-072). 0 = sin cargo. */
+  service_pct?: number;
   created_at: string;
   updated_at: string;
 }

@@ -29,13 +29,17 @@ import { isActive, NEXT_ACTION } from "@/app/dashboard/_lib/order-status";
 import { MESA_ELIMINADA } from "@/app/dashboard/_lib/orders";
 import { QR_PRINT } from "@/app/dashboard/tables/qr";
 import type { Order, OrderItem } from "@/lib/supabase/types";
+import { readItemOptions } from "@/lib/modifiers";
+import { CALL_LABEL } from "@/app/dashboard/_lib/table-calls";
 import {
   mockCategories,
   mockDailySales,
+  mockModifiers,
   mockOrderItems,
   mockOrders,
   mockProducts,
   mockSettings,
+  mockTableCalls,
   mockTableLabels,
   mockTenants,
   mockTopProducts,
@@ -49,11 +53,18 @@ const SECTIONS: PanelSection[] = [
   { id: "resumen", label: "Resumen", icon: "grid" },
   { id: "menu", label: "Menú", icon: "utensils" },
   { id: "ordenes", label: "Órdenes", icon: "receipt" },
+  { id: "cocina", label: "Cocina", icon: "chef" },
   { id: "mesas", label: "Mesas y QR", icon: "qr" },
   { id: "reportes", label: "Reportes", icon: "chart" },
   { id: "configuracion", label: "Configuración", icon: "settings" },
   { id: "avisos", label: "Avisos del panel", icon: "pause" },
 ];
+
+// Columnas de la vista de cocina de la demo (como /dashboard/cocina).
+const KITCHEN_COLUMNS = [
+  { title: "Nuevas", status: "pending", action: "Empezar a preparar" },
+  { title: "En preparación", status: "preparing", action: "Marcar lista" },
+] as const;
 
 // Un platillo agotado para enseñar «Agotado» y «Volver a ofrecer» sin sacarlo de la carta de la
 // demo (en `mockProducts` todos están disponibles, y la carta del comensal solo muestra esos).
@@ -137,6 +148,11 @@ export default async function PreviewDashboard() {
                 <span className="font-semibold text-brand-950 tabular-nums">{money(Number(o.total))}</span>
                 <span className="text-stone-600"> · {when}</span>
               </p>
+              {Number(o.service_amount) > 0 && (
+                <p className="text-xs text-stone-600">
+                  Incluye servicio de <span className="tabular-nums">{money(Number(o.service_amount))}</span>
+                </p>
+              )}
             </div>
             <Badge className={ORDER_STATUS_COLOR[o.status]}>{ORDER_STATUS_LABEL[o.status]}</Badge>
           </div>
@@ -146,6 +162,11 @@ export default async function PreviewDashboard() {
               <li key={it.id} className="flex justify-between gap-3">
                 <span className="min-w-0 text-brand-950 [overflow-wrap:anywhere]">
                   <span className="font-semibold tabular-nums">{it.quantity}×</span> {it.product_name_snapshot}
+                  {readItemOptions(it.options).length > 0 && (
+                    <span className="block text-xs font-medium text-brand-800">
+                      {readItemOptions(it.options).map((x) => x.option).join(" · ")}
+                    </span>
+                  )}
                   {it.note && <span className="block text-xs text-stone-600">{it.note}</span>}
                 </span>
                 <span className="shrink-0 text-stone-600 tabular-nums">{money(Number(it.line_total))}</span>
@@ -314,6 +335,13 @@ export default async function PreviewDashboard() {
                                 <Badge className={available ? "bg-brand-100 text-brand-800" : "bg-stone-200 text-stone-800"}>
                                   {available ? "Disponible" : "Agotado"}
                                 </Badge>
+                                {mockModifiers[p.id] && (
+                                  <Badge className="bg-accent-100 text-accent-900">
+                                    {mockModifiers[p.id].length === 1
+                                      ? "1 grupo de opciones"
+                                      : `${mockModifiers[p.id].length} grupos de opciones`}
+                                  </Badge>
+                                )}
                               </p>
                             </div>
                             <div className="flex shrink-0 flex-wrap gap-2">
@@ -351,6 +379,36 @@ export default async function PreviewDashboard() {
           }
         >
           <div className="space-y-8">
+            <section aria-labelledby="demo-mesas-llaman" className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 id="demo-mesas-llaman" className="text-sm font-semibold uppercase tracking-wide text-stone-600">
+                  Mesas que llaman <span className="font-normal tabular-nums">({mockTableCalls.length})</span>
+                </h2>
+                <FakeAction className={buttonClasses("secondary", "sm")}>
+                  <Icon name="volume" size={16} />
+                  Sonido activado
+                </FakeAction>
+              </div>
+              <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {mockTableCalls.map((c) => (
+                  <li
+                    key={c.tableId}
+                    className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 ${c.kind === "bill" ? "border-accent-300 bg-accent-50" : "border-brand-200 bg-brand-50"}`}
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <Icon name={c.kind === "bill" ? "receipt" : "bell"} size={22} className="shrink-0 text-brand-800" />
+                      <div className="min-w-0">
+                        <p className="font-display text-lg leading-tight text-brand-950">{mockTableLabels[c.tableId]}</p>
+                        <p className="text-sm text-brand-900">
+                          {CALL_LABEL[c.kind]} · hace {c.kind === "bill" ? 2 : 1} min
+                        </p>
+                      </div>
+                    </div>
+                    <FakeAction className={buttonClasses("primary", "sm")}>Atendido</FakeAction>
+                  </li>
+                ))}
+              </ul>
+            </section>
             <section aria-labelledby="por-atender">
               <h2 id="por-atender" className="mb-3 text-sm font-semibold uppercase tracking-wide text-stone-600">
                 Por atender <span className="font-normal tabular-nums">({active.length})</span>
@@ -367,6 +425,74 @@ export default async function PreviewDashboard() {
                 <ul className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">{closed.map((o) => orderCard(o))}</ul>
               </section>
             )}
+          </div>
+        </PanelSectionBlock>
+
+        {/* Cocina (1.16.0, D-074) */}
+        <PanelSectionBlock
+          id="cocina"
+          title="Cocina"
+          description="Lo que hay que preparar, la orden más vieja primero. Las nuevas aparecen solas."
+          action={
+            <div className="flex flex-wrap gap-2">
+              <FakeAction className={buttonClasses("secondary", "sm")}>
+                <Icon name="volume" size={16} />
+                Sonido activado
+              </FakeAction>
+              <FakeAction className={buttonClasses("soft", "sm")}>
+                <Icon name="maximize" size={16} />
+                Pantalla completa
+              </FakeAction>
+            </div>
+          }
+        >
+          <div className="grid gap-8 lg:grid-cols-2">
+            {KITCHEN_COLUMNS.map(({ title, status, action }) => {
+              const items = active.filter((o) => o.status === status);
+              return (
+                <section key={status} aria-label={title} className="min-w-0">
+                  <h3 className="mb-3 flex items-baseline gap-2 font-display text-2xl text-brand-950">
+                    {title} <span className="font-sans text-base font-semibold tabular-nums text-stone-600">({items.length})</span>
+                  </h3>
+                  <ul className="space-y-4">
+                    {items.map((o) => {
+                      const mins = Math.max(0, Math.round((Date.now() - new Date(o.created_at).getTime()) / 60_000));
+                      const tone = mins >= 20 ? "border-rose-300 bg-rose-50" : mins >= 10 ? "border-accent-300 bg-accent-50" : "border-stone-200 bg-white";
+                      return (
+                        <li key={o.id} className={`rounded-2xl border-2 p-5 shadow-sm ${tone}`}>
+                          <div className="flex items-start justify-between gap-3">
+                            <p className="font-display text-3xl leading-none text-brand-950">{o.tableLabel}</p>
+                            <p className="shrink-0 text-right text-sm text-stone-700">
+                              <span className="block text-lg font-bold tabular-nums text-brand-950">{mins} min</span>
+                              {formatTime(o.created_at)}
+                            </p>
+                          </div>
+                          <ul className="mt-4 space-y-3">
+                            {o.items.map((it) => (
+                              <li key={it.id} className="text-lg leading-snug text-brand-950">
+                                <span className="font-bold tabular-nums">{it.quantity}×</span> {it.product_name_snapshot}
+                                {readItemOptions(it.options).length > 0 && (
+                                  <span className="mt-0.5 block text-base font-semibold text-brand-700">
+                                    {readItemOptions(it.options).map((x) => x.option).join(" · ")}
+                                  </span>
+                                )}
+                                {it.note && <span className="mt-0.5 block text-base italic text-stone-700">«{it.note}»</span>}
+                              </li>
+                            ))}
+                          </ul>
+                          {o.customer_note && (
+                            <p className="mt-4 rounded-lg bg-accent-100 px-3 py-2 text-base text-accent-900">
+                              <span className="font-bold">Nota:</span> {o.customer_note}
+                            </p>
+                          )}
+                          <FakeAction className={`${buttonClasses("primary", "md")} mt-5 h-14 w-full text-base`}>{action}</FakeAction>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              );
+            })}
           </div>
         </PanelSectionBlock>
 
@@ -605,6 +731,22 @@ export default async function PreviewDashboard() {
                     disabled
                     className="h-11 w-full rounded-lg border border-stone-300 bg-white p-1"
                   />
+                </div>
+              </CardBody>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Cobro en la mesa</CardTitle>
+              </CardHeader>
+              <CardBody className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <Label htmlFor="demo-servicio">Cargo por servicio (%)</Label>
+                  <Input id="demo-servicio" type="number" defaultValue={10} readOnly />
+                  <FieldHint className="mt-1">
+                    Se suma aparte del precio de los platillos, en la cuenta del cliente y en el tablero. En
+                    Costa Rica, el servicio a la mesa es del 10 %. Con 0 no se cobra.
+                  </FieldHint>
                 </div>
               </CardBody>
             </Card>

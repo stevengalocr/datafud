@@ -56,7 +56,7 @@ export function TrustSection() {
                 Lo que te llevás, dicho sin vueltas
               </h2>
               <p className="mt-5 max-w-md text-base font-medium leading-relaxed text-brand-800/80">
-                DataFud es una empresa costarricense dedicada a sodas, cafeterías y restaurantes:
+                DataFud es un servicio costarricense dedicado a sodas, cafeterías y restaurantes:
                 sabés qué pagás, qué recibís y qué pasa si un día querés irte.
               </p>
               {/* D-062: a quién le paga el cliente, sin inventar una sociedad. */}

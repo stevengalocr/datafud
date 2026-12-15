@@ -97,6 +97,16 @@ export function validarCodigoQr(codigo) {
   return null;
 }
 
+/**
+ * Nombre de la variable de una carta en `src/content/cartas/`: el slug en camelCase
+ * ("soda-maria" -> "sodaMaria"). El slug lleva guiones y un guion no vale en un nombre de
+ * JavaScript: antes de esto, el primer local con guion rompía el build de index.ts.
+ */
+export function identificador(slug) {
+  const id = slug.replace(/-+([a-z0-9])/g, (_, c) => c.toUpperCase());
+  return /^[0-9]/.test(id) ? `carta${id}` : id;
+}
+
 /** Errores de uso del script: se muestran limpios, sin traza de Node. */
 export class ErrorDeUso extends Error {}
 

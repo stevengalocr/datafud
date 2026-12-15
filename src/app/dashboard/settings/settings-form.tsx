@@ -16,12 +16,15 @@ export function SettingsForm({
   settings,
   currencies,
   maxLanguages,
+  tableOrdering = false,
   readOnly,
 }: {
   settings: TenantSettings | null;
   currencies: Currency[];
   /** Idiomas que incluye el plan del local (el servidor lo vuelve a revisar al guardar). */
   maxLanguages: number;
+  /** El plan incluye pedidos desde la mesa: se muestra el cargo por servicio (1.16.0). */
+  tableOrdering?: boolean;
   /** Local suspendido o cancelado: el servidor rechaza el guardado; el botón ya lo dice. */
   readOnly: boolean;
 }) {
@@ -201,6 +204,36 @@ export function SettingsForm({
           </div>
         </CardBody>
       </Card>
+
+      {/* Cargo por servicio (D-072): solo en los planes con pedidos desde la mesa. Sin el campo,
+          el servidor no lo toca. */}
+      {tableOrdering && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Cobro en la mesa</CardTitle>
+          </CardHeader>
+          <CardBody className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <Label htmlFor="service_pct">Cargo por servicio (%)</Label>
+              <Input
+                id="service_pct"
+                name="service_pct"
+                type="number"
+                inputMode="decimal"
+                min="0"
+                max="20"
+                step="0.5"
+                defaultValue={Number(settings?.service_pct ?? 0)}
+                aria-describedby="service-hint"
+              />
+              <FieldHint id="service-hint" className="mt-1">
+                Se suma aparte del precio de los platillos, en la cuenta del cliente y en el tablero. En
+                Costa Rica, el servicio a la mesa es del 10 %. Con 0 no se cobra.
+              </FieldHint>
+            </div>
+          </CardBody>
+        </Card>
+      )}
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <Button type="submit" pending={saving} pendingText="Guardando…" disabled={readOnly} className="w-full sm:w-auto">

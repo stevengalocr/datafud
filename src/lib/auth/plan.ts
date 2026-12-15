@@ -10,6 +10,10 @@ export type PlanLimits = {
   label: string | null;
   maxLanguages: number;
   tableOrdering: boolean;
+  /** Topes que hace cumplir `enforce_plan_limit()` en la base; null = sin tope. */
+  maxProducts: number | null;
+  maxCategories: number | null;
+  maxTables: number | null;
 };
 
 type PlanRow = { code?: string | null; features?: Record<string, unknown> | null } | null | undefined;
@@ -28,9 +32,16 @@ export function planLimits(plan: PlanRow): PlanLimits {
     typeof f.max_languages === "number" ? f.max_languages : pricing?.maxLanguages ?? 3;
   const tableOrdering =
     typeof f.table_ordering === "boolean" ? f.table_ordering : pricing?.tableOrdering ?? true;
+  // Clave presente con null = ilimitado (Empresarial); clave ausente = la de PRICING; sin plan = sin
+  // tope, como los triggers.
+  const cap = (key: string, fallback: number | null | undefined): number | null =>
+    key in f ? (typeof f[key] === "number" ? (f[key] as number) : null) : fallback ?? null;
   return {
     code,
     label: pricing?.marketingName ?? null,
+    maxProducts: cap("max_products", pricing?.maxProducts),
+    maxCategories: cap("max_categories", pricing?.maxCategories),
+    maxTables: cap("max_tables", pricing?.maxTables),
     maxLanguages: Math.max(1, Math.min(3, maxLanguages)),
     tableOrdering,
   };

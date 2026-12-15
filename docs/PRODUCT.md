@@ -94,7 +94,11 @@ docs/          PRODUCT.md · MARKETING.md · specs/ · plans/
 - **Órdenes:** `orders`, `order_items` (con **snapshots** de nombre y precio para que los
   reportes históricos no cambien al editar el menú).
 - **Config/catálogos:** `tenant_settings`, `currencies` (Latam + USD).
-- **Reportes (vistas):** `v_daily_sales`, `v_top_products`, `v_order_summary`.
+- **Reportes (vistas):** `v_daily_sales`, `v_top_products`, `v_order_summary`. Desde 1.16.0 los
+  montos de órdenes incluyen el cargo por servicio (`orders.total = subtotal + service_amount`).
+- **Sistema en mesa (1.16.0, D-071 a D-073):** opciones y extras en `products.modifiers` (jsonb
+  validado por `modifiers_ok`) y su foto en `order_items.options`; cargo por servicio en
+  `tenant_settings.service_pct`; llamados de mesa en `tables.service_call` (RPC `call_service`).
 
 ## 7. Seguridad
 

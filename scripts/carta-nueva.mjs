@@ -22,7 +22,7 @@
 
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import path from "node:path";
-import { correr, fallar, limitesPlanCarta, parseArgs, parseCsv, slugificar, validarCodigoQr } from "./carta-lib.mjs";
+import { correr, fallar, identificador, limitesPlanCarta, parseArgs, parseCsv, slugificar, validarCodigoQr } from "./carta-lib.mjs";
 import { procesarFotos } from "./carta-fotos.mjs";
 
 const COLUMNAS = ["categoria", "nombre_es", "nombre_en", "desc_es", "desc_en", "precio", "foto"];
@@ -227,7 +227,7 @@ await correr(async () => {
 // Carta de ${meta.nombre}. Generada con \`node scripts/carta-nueva.mjs ${slug}\` desde
 // \`${dir.replace(/\\\\/g, "/")}/menu.csv\`. Para cambiar precios o platillos, editá el CSV y
 // volvé a correr el script; así el .ts y el CSV no se separan.
-export const ${slug}: CartaEstatica = {
+export const ${identificador(slug)}: CartaEstatica = {
   slug: ${j(slug)},
   // \`true\` solo cuando el local confirme que quiere salir en Google.
   indexable: false,${tagline}
@@ -255,10 +255,10 @@ ${lineasProductos}
 
   // ── index.ts y qr.ts ──────────────────────────────────────────────────────
   const indexNuevo = indexSrc
-    .replace(/^(import \{ ejemplo \} from "\.\/ejemplo";)$/m, `$1\nimport { ${slug} } from "./${slug}";`)
+    .replace(/^(import \{ ejemplo \} from "\.\/ejemplo";)$/m, `$1\nimport { ${identificador(slug)} } from "./${slug}";`)
     .replace(/export const CARTAS: CartaEstatica\[\] = \[([^\]]*)\];/, (_, actual) => {
       const items = actual.split(",").map((s) => s.trim()).filter(Boolean);
-      return `export const CARTAS: CartaEstatica[] = [${[...items, slug].join(", ")}];`;
+      return `export const CARTAS: CartaEstatica[] = [${[...items, identificador(slug)].join(", ")}];`;
     });
   if (indexNuevo === indexSrc) fallar(`No se pudo agregar "${slug}" a CARTAS en ${indexPath}: revisá el archivo a mano.`);
 

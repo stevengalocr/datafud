@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { buttonClasses } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { NoTableOrderingNotice } from "@/components/shell/plan-notice";
+import { PlanUsage } from "@/components/shell/plan-usage";
 import { must } from "../_lib/queries";
 import { AddTableForm, DeleteTableButton, RotateTokenButton } from "./table-actions";
 import { QR_PRINT, tableMenuUrl } from "./qr";
@@ -55,9 +56,22 @@ export default async function TablesPage({
         action={<AddTableForm readOnly={readOnly} />}
       />
       {!plan.tableOrdering && <NoTableOrderingNotice where="tables" />}
+      <PlanUsage
+        planLabel={plan.label}
+        items={[{ label: "Mesas", used: tables.length, max: plan.maxTables, icon: "qr" }]}
+      />
       {qrError && (
         <p role="alert" className="mb-6 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800">
           No se pudo descargar ese QR: la mesa ya no existe o la conexión falló. Probá de nuevo desde la lista.
+        </p>
+      )}
+
+      {withQr.length > 0 && (
+        <p className="mb-6">
+          <a href="/dashboard/tables/imprimir" className={buttonClasses("secondary", "sm")}>
+            <Icon name="printer" size={16} />
+            Hoja para imprimir todas las mesas
+          </a>
         </p>
       )}
 

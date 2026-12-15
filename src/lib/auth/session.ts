@@ -2,6 +2,7 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { Profile } from "@/lib/supabase/types";
+import { needsSecondFactor, VERIFICACION_PATH } from "./mfa";
 
 // Devuelve el usuario autenticado y su perfil, o null. Un error de Supabase lanza (lo atrapa el
 // `error.tsx` del panel) en vez de parecer «sin sesión» y mandar al login. `cache` lo comparte
@@ -35,6 +36,10 @@ export async function requireRole(
   if (!profile) redirect("/login");
   if (profile.role !== role) {
     redirect(profile.role === "super_admin" ? "/admin" : "/dashboard");
+  }
+  // Doble factor (S16): el middleware ya lo pide; esto cubre a quien llegue sin pasar por él.
+  if (role === "super_admin" && (await needsSecondFactor(await createClient()))) {
+    redirect(VERIFICACION_PATH);
   }
   return profile;
 }

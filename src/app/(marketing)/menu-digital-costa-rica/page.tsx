@@ -84,7 +84,7 @@ const faqs: GuideFaq[] = [
   },
   {
     q: "¿Cómo se paga el servicio?",
-    a: "Por SINPE Móvil o transferencia. La implementación al aprobar la propuesta y la mensualidad por adelantado cada mes, sin contrato de permanencia.",
+    a: "Por SINPE Móvil, transferencia o link de pago con tarjeta. La implementación al aprobar la propuesta y la mensualidad por adelantado cada mes, sin contrato de permanencia.",
   },
   {
     q: "¿Puedo verlo funcionando antes?",

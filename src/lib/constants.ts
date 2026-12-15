@@ -168,7 +168,7 @@ export const PRICING = {
       priceUsd: 12,
       priceCrc: 6000,
       unit: "unidad",
-      photo: "/renders/stand-qr-travertino.webp",
+      photo: "/renders/stand-qr-mesa.webp",
       photoIsRender: true,
     },
     {
@@ -179,7 +179,7 @@ export const PRICING = {
       priceUsd: 15,
       priceCrc: 7500,
       unit: "unidad",
-      photo: "/renders/tarjeta-nfc-travertino.webp",
+      photo: "/renders/tarjeta-nfc-mesa.webp",
       photoIsRender: true,
     },
     {
@@ -190,7 +190,7 @@ export const PRICING = {
       priceUsd: 20,
       priceCrc: 10000,
       unit: "unidad",
-      photo: "/renders/stand-qr-nfc-travertino.webp",
+      photo: "/renders/stand-qr-nfc-mesa.webp",
       photoIsRender: true,
     },
     {
@@ -201,7 +201,7 @@ export const PRICING = {
       priceUsd: 20,
       priceCrc: 10000,
       unit: "unidad",
-      photo: "/renders/stand-resenas-travertino.webp",
+      photo: "/renders/stand-resenas-mesa.webp",
       photoIsRender: true,
     },
   ] satisfies readonly HardwareItem[],
