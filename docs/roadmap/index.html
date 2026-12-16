@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Datafud: ruta al cierre</title>
+<meta name="claude:search" content="Hoja de ruta para terminar el proyecto Datafud: una línea de tiempo con cinco tramos y cada tarea marcada como hecha, en curso, en espera o de Steven. Fondo verde bosque con dorado, estilo de la marca. También se le dice roadmap, plan de cierre o tablero de avance.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Hanken+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf6,#0a1a13);--ink:light-dark(#0a1a13,#f4efe2);--soft:light-dark(#5b6b62,#a9b6ad);--card:light-dark(#ffffff,#10261c);--line:light-dark(#e4dfd0,#21402f);--forest:#22503a;--deep:#0a1a13;--gold:#b8923f;--gold2:#dcb65a;--cream:#fbfaf6}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Young Serif",Georgia,serif;font-weight:400;line-height:1.08;margin:0}
+.aviso{margin:0 0 28px;border:2px solid var(--gold);border-radius:18px;padding:20px 24px;background:light-dark(#fff8e6,#1d2a1a)}.aviso h2{font-family:"Young Serif",Georgia,serif;font-weight:400;font-size:26px;margin:0 0 6px}.aviso ol{margin:10px 0 0;padding-left:22px}.aviso li{margin:6px 0}.aviso code{font-size:14px;background:light-dark(#efe6cc,#2a3b26);padding:1px 6px;border-radius:6px}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--deep);color:var(--cream)}
+header h1{font-size:clamp(34px,5vw,52px);color:var(--cream)}
+header p{color:#c9d3cc;max-width:62ch;margin:.6em 0 0}
+.figs{display:flex;flex-wrap:wrap;gap:12px 34px;margin-top:24px}
+.figs div{font-size:14px;color:#c9d3cc}
+.figs b{display:block;font-family:"Young Serif",Georgia,serif;font-weight:400;font-size:40px;line-height:1;color:var(--gold2)}
+.route{margin-top:34px;position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.route:before{content:"";position:absolute;left:4%;right:4%;top:21px;height:6px;border-radius:6px;background:linear-gradient(90deg,var(--gold2) var(--p),#2b4a3a var(--p))}
+.st{position:relative;text-align:center;font-size:14px;color:#c9d3cc;padding:0 2px}
+.st i{display:grid;place-items:center;width:48px;height:48px;margin:0 auto 10px;border-radius:50%;background:#16352a;border:3px solid #2b4a3a;font-style:normal;font-weight:700;color:#c9d3cc;position:relative}
+.st.on i{background:var(--gold);border-color:var(--gold2);color:var(--deep)}
+.st.now i{background:var(--cream);border-color:var(--gold2);color:var(--deep);box-shadow:0 0 0 6px rgba(220,182,90,.25)}
+.st b{display:block;color:var(--cream);font-weight:600;font-size:15px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;color:var(--soft);margin-bottom:20px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;white-space:nowrap}
+.chip:before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.c-hecho{background:light-dark(#e3f1e8,#173a29);color:light-dark(#1d5c3c,#8fd3ad)}
+.c-curso{background:light-dark(#fbefd2,#3b3016);color:light-dark(#8a6416,#e9d091)}
+.c-sigue{background:light-dark(#eeece6,#1c2e25);color:var(--soft)}
+.c-steven{background:light-dark(#e6edf9,#1a2740);color:light-dark(#2c4f8f,#a9c1ee)}
+.c-espera{background:light-dark(#f7e4e4,#3a1d1d);color:light-dark(#9a3434,#f0a8a8)}
+.tramo{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);gap:20px 40px;padding-block:28px;border-top:1px solid var(--line)}
+.tramo h2{font-size:clamp(26px,3vw,34px)}
+.tramo .who{color:var(--soft);font-size:15px;margin-top:8px}
+.bar{height:8px;border-radius:8px;background:var(--line);margin-top:14px;overflow:hidden}
+.bar span{display:block;height:100%;background:var(--gold)}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 14px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+li span.t{flex:1 1 260px}
+li small{display:block;color:var(--soft);font-size:13.5px}
+.out{background:var(--deep);color:var(--cream)}
+.out h2{color:var(--cream);font-size:clamp(26px,3vw,34px)}
+.out ul li{background:#10261c;border-color:#21402f;color:#c9d3cc}
+.out p{color:#c9d3cc;margin:.5em 0 18px}
+@media(max-width:760px){.tramo{grid-template-columns:minmax(0,1fr)}.route{grid-template-columns:repeat(5,minmax(0,1fr))}.st{font-size:12px}.st b{font-size:13px}.st i{width:40px;height:40px}.route:before{top:17px}}
+@media (prefers-reduced-motion:no-preference){.st.now i{animation:p 2.4s ease-in-out infinite}@keyframes p{50%{box-shadow:0 0 0 12px rgba(220,182,90,.08)}}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Datafud, ruta al cierre</h1>
+<p>Lo que queda para dejar el proyecto terminado, en el orden en que va. Cada punto dice quién lo hace y en qué estado está; se actualiza a medida que avanzo.</p>
+<div class="figs" id="figs"></div>
+<div class="route" id="route"></div>
+</div></header>
+<main class="band"><div class="wrap">
+<div class="aviso" id="aviso"><h2>Todo alineado con GaloDeVibes (16 dic)</h2>
+<div style="margin-bottom:8px">La 1.16.1 está en producción y la probé en tu Chrome: la carta, las opciones y el agotado funcionan igual. Este roadmap, la cola de GaloDeVibes (36 pendientes abiertos de Datafud, todos con su duración, 58,8 h en total) y las páginas del vault dicen lo mismo. El tramo «Lanzamiento» es lo mío; en «Lo tuyo» lo primero es iniciar sesión en datafud.com/login y /admin en el Chrome de la compu.</div>
+<h2 style="font-size:20px">Antes: producción probada en tu Chrome</h2>
+<div>Probé en tu Chrome real, que pasa el control de Vercel:</div>
+<ol>
+<li>Términos con «Versión 1.4».</li>
+<li>El QR <code>datafud.com/q/demo26</code> abre la carta, y el cambio a inglés funciona.</li>
+<li>La carta de mesa trae los botones de llamar al salonero y pedir la cuenta, y opciones con «Queso frito» agotado. El total sale exacto: ₡4 700 + 10 % de servicio = ₡5 170.</li>
+<li>La sección de hardware muestra las imágenes nuevas.</li>
+</ol>
+<div style="margin-top:8px"><b>Lo que falta pide sesión</b> (panel, cocina, local nuevo, fotos, aislamiento). Las contraseñas no las escribo yo, ni siquiera las guardadas. Cuando estés en tu compu, iniciá sesión una vez en <b>datafud.com/login</b> (y en <b>/admin</b> con tu cuenta de super admin) en ese mismo Chrome y avisame: sigo yo con todo lo demás.</div></div>
+<div class="legend"><span class="chip c-hecho">Hecho</span><span class="chip c-curso">En curso</span><span class="chip c-sigue">Sigue</span><span class="chip c-espera">Espera tu paso</span><span class="chip c-steven">Te toca a vos</span></div>
+<div id="tramos"></div>
+</div></main>
+<section class="band out"><div class="wrap">
+<h2>Salieron de la lista</h2>
+<p>Decisiones tuyas del 15 de diciembre.</p>
+<ul id="fuera"></ul>
+</div></section>
+<p class="band" style="color:var(--soft);font-size:14px;margin:0">Actualizado: <span id="upd">16 dic 2026, 14:00</span>.</p>
+<script>
+{
+const T=[
+{n:"Código",h:"Lo que hago yo en el repo, sin tocar producción. Todo de una vez, con pruebas.",items:[
+["Cerrar la muestra para prospectos pendiente en el repo","","hecho"],
+["FAQ «¿Cómo pago?» con SINPE, transferencia y link de pago","","hecho"],
+["#confianza: «un servicio costarricense»","","hecho"],
+["Reportes: el cargo por servicio aparte de lo vendido y del ticket promedio","","hecho"],
+["Topes de la Carta (5 categorías, 8 mesas) y marca del plan Básico, cerrados","Se quedan como están (D-076): la oferta no cambia","hecho"],
+["Límites por plan aplicados en el código","Medidor animado en Menú y Mesas","hecho"],
+["MRR real en el super admin","","hecho"],
+["Doble factor del super admin, lado del código","Listo en código; se activa cuando corras el esquema","hecho"],
+["Pruebas de punta a punta con Playwright: panel, carta, pedido, opciones y llamados","","hecho"],
+["Equipo técnico probado en una tarea real (Lía, Bruno, Inés, Alma)","Sumaron los legales a test:e2e: 27 comprobaciones bien, revisión aprobada y documentado","hecho"],
+["Vercel: confirmar Hobby o Pro","Cuenta personal, sin equipo de pago a la vista: Hobby. Los clics a WhatsApp no salen como eventos propios","hecho"]]},
+{n:"Imagen",h:"Fotos de los stands, contenido y anuncios. Realismo de producto, sin cara de IA.",items:[
+["Fotos de los 4 stands, hiperrealistas en HD","Escenas de mesa con el QR real de la demo, ya en la web como «Imagen ilustrativa»","hecho"],
+["Stand en una mesa real para la portada","La escena del salón con stands queda para redes y anuncios; la portada de la web no se toca (video aprobado en la 1.15)","hecho"],
+["6 posts sobre cómo funciona Datafud","24 láminas con pantallas reales y sus textos. p1 y p2 se publican ya; p3 a p6 cuando salga la 1.16","hecho"],
+["Portadas de las destacadas","Demo, Cómo funciona, Cómo pago, Precios y Stands, con íconos de línea","hecho"],
+["Anuncios listos: piezas, textos y segmentación","3 piezas en 9:16 y 4:5 y el plan en docs/ventas/ANUNCIOS.md. El pago y el píxel quedan para después","hecho"]]},
+{n:"Legal",h:"Revisión de términos, privacidad y cobro contra la ley de Costa Rica.",items:[
+["Términos, privacidad y datos de comensales (Ley 8968)","Términos 1.4, privacidad 1.1 y aviso en el formulario","hecho"],
+["Protección al consumidor (Ley 7472): precios, servicio, cancelación","Derecho de retracto y tope de responsabilidad corregidos","hecho"],
+["Informe con lo que se cambió y lo que queda a tu firma","docs/legal/REVISION-2026-12-15.md","hecho"]]},
+{n:"Producción",h:"Cuando llegue aquí te aviso: corrés el esquema, me decís el número de verify y sigo.",items:[
+["Correr schema.sql y verify.sql: 59 de 59","Corrido por Steven el 15 dic: todo ok","hecho"],
+["Publicar la 1.16.0","main 8b53f1b, lista en datafud.com","hecho"],
+["Oleada en producción: panel, carta, pedido, opciones, servicio, llamados, cocina, hoja de QR","Parte pública probada en tu Chrome el 15 dic: QR demo26, inglés, opciones, agotado y 10 % exacto. Falta la parte con sesión","curso"],
+["Local nuevo con contraseña temporal y carta ejemplo","","espera"],
+["Subida de foto y logo","","espera"],
+["Prueba de aislamiento entre dos locales","","espera"],
+["Consola de seguridad en /dashboard, /admin y /login","","espera"],
+["Regla del Firewall de Vercel","","espera"]]},
+{n:"Lanzamiento",h:"Software sólido, seguro, animado y fácil de usar, sin tocar el core. Sale como 1.17.0.",items:[
+["Actualizar Next y dependencias: 1 vulnerabilidad crítica y 4 altas","1.16.1 publicada: Next 15.5.29 y sharp 0.35.6, todas las pruebas en verde","hecho"],
+["Pasar zod 3 a zod 4","La última alta de npm audit","sigue"],
+["Revisión de seguridad completa antes de vender","Sesiones, RLS, funciones públicas, subidas y encabezados","sigue"],
+["Tope por local en los llamados de mesa (S22)","Entra al esquema 1.17","sigue"],
+["Panel del restaurante a la altura de la landing","Navegación cómoda en el celular, transiciones, cifras animadas, estados vacíos que guían; sin tocar la lógica","sigue"],
+["Avisos claros al guardar, con errores entendibles y deshacer","Panel y super admin","sigue"],
+["Cocina y órdenes animadas","Entrada de la orden nueva, cambio de estado y aviso visual además del sonido","sigue"],
+["Carta del comensal: agregar, orden y «enviada» con movimiento","","sigue"],
+["Guía de primer uso para el dueño","Logo, carta, mesas e imprimir QR, con su avance","sigue"],
+["Accesibilidad AA","Contraste, foco, teclado, lector de pantalla y tamaño de toque","sigue"],
+["Rendimiento móvil: Lighthouse 90 o más","Landing, carta y carta de mesa","sigue"],
+["Pruebas automáticas del panel con sesión","Para que cada versión se valide sola","sigue"],
+["Revisión final de usabilidad como dueño y como comensal","","sigue"],
+["Publicar la 1.17.0 «Lista para vender» y repetir la oleada","","sigue"]]},
+{n:"Lo tuyo",h:"Lo que solo vos podés hacer. Sin apuro, en el orden que te sirva.",items:[
+["Iniciar sesión en datafud.com/login y /admin en el Chrome de la compu","Para la oleada con sesión","steven"],
+["Activar el doble factor del super admin en /admin/cuenta","Con una app de autenticación","steven"],
+["Correr el esquema de la 1.17 cuando te avise","Tope de llamados (S22)","steven"],
+["Vercel → datafud → Firewall: abrir la pestaña y mirar Attack Challenge Mode","Si está encendido sin un ataque, frena las vistas previas de WhatsApp y a Google","steven"],
+["Decidir si tu cédula y provincia van en /terminos","De la revisión legal","steven"],
+["Límites de intentos de Supabase Auth","","steven"],
+["Cuenta de Resend y su clave (correo propio)","","steven"],
+["Imprimir el stand de muestra y la tarjeta NFC","","steven"],
+["Reconectar Instagram de @datafud.latam en Composio","","steven"],
+["Factura electrónica 4.4 con Hacienda o el contador","","steven"],
+["Mandar las propuestas a locales","","steven"],
+["Al final: reel de confianza y videos c03 y c11","","steven"]]}
+];
+const fuera=["Primeros clientes y testimonio: fuera de la lista","Revisión de un abogado: la hago yo (tramo Legal)","WhatsApp Business: ya está configurado","Plan de pago y backups: plan gratis hasta los primeros clientes","Píxel de Meta y pago de anuncios: para después"];
+const L={hecho:"Hecho",curso:"En curso",sigue:"Sigue",espera:"Espera tu paso",steven:"Te toca a vos"};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const all=T.flatMap(t=>t.items),done=all.filter(i=>i[2]==="hecho").length,mine=all.filter(i=>i[2]!=="steven").length,yours=all.length-mine;
+const nowIdx=T.findIndex(t=>t.items.some(i=>i[2]!=="hecho"));
+document.getElementById("figs").innerHTML=[[done+" de "+all.length,"tareas hechas"],[mine,"las hago yo"],[yours,"te tocan a vos"]].map(f=>`<div><b>${f[0]}</b>${f[1]}</div>`).join("");
+const route=document.getElementById("route");
+route.style.setProperty("--p",Math.round(((nowIdx<0?T.length:nowIdx)+.5)/T.length*100)+"%");
+route.innerHTML=T.map((t,i)=>{const d=t.items.filter(x=>x[2]==="hecho").length;return `<div class="st ${i<nowIdx?"on":i===nowIdx?"now":""}"><i>${i+1}</i><b>${esc(t.n)}</b>${d}/${t.items.length}</div>`}).join("");
+document.getElementById("tramos").innerHTML=T.map((t,i)=>{const d=t.items.filter(x=>x[2]==="hecho").length;return `<section class="tramo"><div><h2>${i+1}. ${esc(t.n)}</h2><div class="who">${esc(t.h)}</div><div class="bar"><span style="width:${Math.round(d/t.items.length*100)}%"></span></div></div><ul>${t.items.map(x=>`<li><span class="t">${esc(x[0])}${x[1]?`<small>${esc(x[1])}</small>`:""}</span><span class="chip c-${x[2]}">${L[x[2]]}</span></li>`).join("")}</ul></section>`}).join("");
+document.getElementById("fuera").innerHTML=fuera.map(f=>`<li>${esc(f)}</li>`).join("");
+}
+</script>
+</body>
+</html>
