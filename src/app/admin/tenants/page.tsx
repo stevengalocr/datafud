@@ -14,6 +14,7 @@ import { CARTAS } from "@/content/cartas";
 import type { Plan, Tenant } from "@/lib/supabase/types";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Restaurantes" };
 // Pasar una Carta copia sus fotos a Storage: le da más tiempo que el de una acción común.
 export const maxDuration = 60;
 

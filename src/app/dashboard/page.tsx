@@ -23,6 +23,7 @@ import { ACTIVE_STATUSES } from "./_lib/order-status";
 import { SetupGuide } from "./setup-guide";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Resumen" };
 
 export default async function DashboardHome() {
   const { tenant, settings, plan } = await getTenantContext();
@@ -34,10 +35,10 @@ export default async function DashboardHome() {
   // las últimas que entren en una página.
   const since = startOfLocalDayIso();
   const [todayRows, activeCount, recentRows, productCount, tableCount] = await Promise.all([
-    fetchAll<{ id: string; total: number; status: OrderStatus }>("órdenes de hoy", (from, to) =>
+    fetchAll<{ id: string; total: number; service_amount: number | null; status: OrderStatus }>("órdenes de hoy", (from, to) =>
       supabase
         .from("orders")
-        .select("id, total, status")
+        .select("id, total, service_amount, status")
         .eq("tenant_id", tenant.id)
         .gte("created_at", since)
         .order("created_at")
@@ -72,9 +73,10 @@ export default async function DashboardHome() {
   ]);
   const recent = await withDetails(supabase, tenant.id, recentRows, { items: false });
 
+  // Sin el cargo por servicio, que es del personal: la misma cuenta que hace Reportes.
   const soldToday = todayRows
     .filter((o) => o.status === "paid" || o.status === "delivered")
-    .reduce((s, o) => s + Number(o.total), 0);
+    .reduce((s, o) => s + Number(o.total) - Number(o.service_amount ?? 0), 0);
   const today = localDayKey();
 
   const stats: { label: string; value: string; icon: IconName; accent: "brand" | "accent" | "slate" }[] = [

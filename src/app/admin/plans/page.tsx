@@ -8,6 +8,7 @@ import { formatUsdAmount } from "@/lib/currency/format";
 import type { Plan } from "@/lib/supabase/types";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Planes" };
 
 function limit(v: number | null | undefined) {
   if (v === null) return "Ilimitado";

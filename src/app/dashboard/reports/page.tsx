@@ -9,6 +9,7 @@ import { formatDate, localDayKeyDaysAgo } from "@/lib/dates";
 import { fetchAll, must } from "../_lib/queries";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Reportes" };
 
 interface DailyRow {
   day: string;

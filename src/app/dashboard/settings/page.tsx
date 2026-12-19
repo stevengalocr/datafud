@@ -14,6 +14,7 @@ import { mustChangePassword } from "@/lib/auth/temporary-password";
 import type { Currency, Lang } from "@/lib/supabase/types";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Configuración" };
 
 export default async function SettingsPage() {
   const { settings, plan, readOnly } = await getTenantContext();

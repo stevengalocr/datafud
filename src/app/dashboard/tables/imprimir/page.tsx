@@ -12,6 +12,7 @@ import { PrintButton } from "./print-button";
 import type { RestaurantTable } from "@/lib/supabase/types";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Hoja de QR" };
 
 /**
  * Hoja de QR para imprimir (1.16.0): una tarjeta por mesa con el logo y el nombre del local, el

@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { TwoFactorCard } from "./two-factor";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Tu cuenta" };
 
 export default async function AdminAccountPage() {
   await requireRole("super_admin");

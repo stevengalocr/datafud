@@ -4,6 +4,9 @@ import { ReadOnlyBanner } from "@/components/shell/read-only-banner";
 
 export const dynamic = "force-dynamic";
 
+// El panel es privado. Cada página pone su título: sin esto la pestaña mostraba el de la landing.
+export const metadata = { robots: { index: false, follow: false } };
+
 const nav: NavItem[] = [
   { href: "/dashboard", label: "Resumen", icon: "grid", tab: true },
   { href: "/dashboard/menu", label: "Menú", icon: "utensils", tab: true },

@@ -7,6 +7,13 @@ Todas las versiones notables del proyecto. Formato basado en
 
 ## [Unreleased]
 
+### Corregido
+- **«Vendido hoy» del Resumen** ya no suma el cargo por servicio: da lo mismo que Reportes (salió en
+  la prueba con sesión en producción del 2026-12-19).
+- La pestaña del navegador dice en qué parte del panel está («Órdenes · DataFud»), no el título de la
+  landing. Los paneles llevan `noindex`.
+
+### En espera
 - S22 (tope de llamados por mesa y por local) espera en la rama `s22-tope-llamados`: cambia
   `schema.sql` (60 filas en `verify.sql`) y sale como 1.17.1 cuando Steven lo aplique en producción.
 

@@ -14,6 +14,7 @@ import { QR_PRINT, tableMenuUrl } from "./qr";
 import type { RestaurantTable } from "@/lib/supabase/types";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Mesas y QR" };
 
 export default async function TablesPage({
   searchParams,

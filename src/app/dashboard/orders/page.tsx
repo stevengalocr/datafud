@@ -14,6 +14,7 @@ import type { Order } from "@/lib/supabase/types";
 type Db = Awaited<ReturnType<typeof createClient>>;
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Órdenes" };
 
 /** Cuántas cerradas de hoy se muestran. Las activas van todas: son las que esperan atención. */
 const CLOSED_SHOWN = 60;

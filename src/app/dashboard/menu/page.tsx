@@ -7,6 +7,7 @@ import type { Category, Product } from "@/lib/supabase/types";
 import { fetchAll, must } from "../_lib/queries";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Menú" };
 
 export default async function MenuPage() {
   const { tenant, settings, plan, readOnly } = await getTenantContext();

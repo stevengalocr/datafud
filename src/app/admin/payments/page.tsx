@@ -12,6 +12,7 @@ import { PaymentForm, type TenantOption } from "./payment-form";
 import type { SubscriptionPayment, Tenant } from "@/lib/supabase/types";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Pagos" };
 
 /** "2026-01-31" + 1 mes = "2026-02-28": el mismo día del mes siguiente, con tope al último día. */
 function addOneMonth(key: string): string {

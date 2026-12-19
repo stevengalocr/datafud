@@ -9,6 +9,7 @@ import { KitchenBoard } from "./kitchen-board";
 import type { Order } from "@/lib/supabase/types";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Cocina" };
 
 // Vista de cocina (1.16.0, D-074): solo lo que la cocina tiene que hacer, en grande. Las nuevas
 // (pendientes) y las que están en preparación, la más vieja primero. Lo demás (entregar, cobrar,

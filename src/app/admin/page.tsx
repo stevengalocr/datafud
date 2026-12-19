@@ -14,6 +14,7 @@ import { formatDate } from "@/lib/dates";
 import type { Tenant } from "@/lib/supabase/types";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Panel interno" };
 
 export default async function AdminHome() {
   await requireRole("super_admin");

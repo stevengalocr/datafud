@@ -209,6 +209,9 @@ try {
   }
   await page.goto(`${BASE}/dashboard`);
   check((await page.getByRole("heading", { name: "Dejá tu local listo" }).count()) === 0, "local que opera: la guía ya no sale");
+  const cifras = (await page.getByRole("region", { name: "Cifras de hoy" }).innerText()).replace(/\s/g, " ");
+  check(/4 700/.test(cifras) && !/5 170/.test(cifras), `resumen: vendido hoy va sin el servicio, como en Reportes; dio ${cifras}`);
+  check((await page.title()) === "Resumen · DataFud", `resumen: la pestaña dice dónde está, dio ${await page.title()}`);
 
   // Teléfono: barra de abajo y hoja «Más».
   await page.setViewportSize(MOVIL);

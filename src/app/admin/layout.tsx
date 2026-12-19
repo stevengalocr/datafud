@@ -3,6 +3,9 @@ import { AppShell, type NavItem } from "@/components/shell/sidebar";
 
 export const dynamic = "force-dynamic";
 
+// El panel es privado. Cada página pone su título: sin esto la pestaña mostraba el de la landing.
+export const metadata = { robots: { index: false, follow: false } };
+
 const nav: NavItem[] = [
   { href: "/admin", label: "Resumen", icon: "grid", tab: true },
   { href: "/admin/tenants", label: "Restaurantes", icon: "store", tab: true },

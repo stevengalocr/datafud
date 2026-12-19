@@ -17,6 +17,7 @@ import { formatDate } from "@/lib/dates";
 import type { TenantCharge, Tenant } from "@/lib/supabase/types";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Cargos" };
 
 export default async function ChargesPage() {
   await requireRole("super_admin");
