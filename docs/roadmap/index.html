@@ -63,8 +63,8 @@ li small{display:block;color:var(--soft);font-size:13.5px}
 <div class="route" id="route"></div>
 </div></header>
 <main class="band"><div class="wrap">
-<div class="aviso" id="aviso"><h2>Todo alineado con GaloDeVibes (16 dic)</h2>
-<div style="margin-bottom:8px">La 1.16.1 está en producción y la probé en tu Chrome: la carta, las opciones y el agotado funcionan igual. Este roadmap, la cola de GaloDeVibes (36 pendientes abiertos de Datafud, todos con su duración, 58,8 h en total) y las páginas del vault dicen lo mismo. El tramo «Lanzamiento» es lo mío; en «Lo tuyo» lo primero es iniciar sesión en datafud.com/login y /admin en el Chrome de la compu.</div>
+<div class="aviso" id="aviso"><h2>La 1.17.0 está en producción (19 dic)</h2>
+<div style="margin-bottom:8px">El código para vender está terminado. Lo primero que falta es tuyo: iniciar sesión en datafud.com/login y /admin en el Chrome de la compu, para que yo corra la oleada. La lista en orden está en la cola de GaloDeVibes.</div>
 <h2 style="font-size:20px">Antes: producción probada en tu Chrome</h2>
 <div>Probé en tu Chrome real, que pasa el control de Vercel:</div>
 <ol>
@@ -82,7 +82,7 @@ li small{display:block;color:var(--soft);font-size:13.5px}
 <p>Decisiones tuyas del 15 de diciembre.</p>
 <ul id="fuera"></ul>
 </div></section>
-<p class="band" style="color:var(--soft);font-size:14px;margin:0">Actualizado: <span id="upd">16 dic 2026, 14:00</span>.</p>
+<p class="band" style="color:var(--soft);font-size:14px;margin:0">Actualizado: <span id="upd">19 dic 2026</span>.</p>
 <script>
 {
 const T=[
@@ -119,23 +119,23 @@ const T=[
 ["Regla del Firewall de Vercel","","espera"]]},
 {n:"Lanzamiento",h:"Software sólido, seguro, animado y fácil de usar, sin tocar el core. Sale como 1.17.0.",items:[
 ["Actualizar Next y dependencias: 1 vulnerabilidad crítica y 4 altas","1.16.1 publicada: Next 15.5.29 y sharp 0.35.6, todas las pruebas en verde","hecho"],
-["Pasar zod 3 a zod 4","La última alta de npm audit","sigue"],
-["Revisión de seguridad completa antes de vender","Sesiones, RLS, funciones públicas, subidas y encabezados","sigue"],
-["Tope por local en los llamados de mesa (S22)","Entra al esquema 1.17","sigue"],
-["Panel del restaurante a la altura de la landing","Navegación cómoda en el celular, transiciones, cifras animadas, estados vacíos que guían; sin tocar la lógica","sigue"],
-["Avisos claros al guardar, con errores entendibles y deshacer","Panel y super admin","sigue"],
-["Cocina y órdenes animadas","Entrada de la orden nueva, cambio de estado y aviso visual además del sonido","sigue"],
-["Carta del comensal: agregar, orden y «enviada» con movimiento","","sigue"],
-["Guía de primer uso para el dueño","Logo, carta, mesas e imprimir QR, con su avance","sigue"],
-["Accesibilidad AA","Contraste, foco, teclado, lector de pantalla y tamaño de toque","sigue"],
-["Rendimiento móvil: Lighthouse 90 o más","Landing, carta y carta de mesa","sigue"],
-["Pruebas automáticas del panel con sesión","Para que cada versión se valide sola","sigue"],
-["Revisión final de usabilidad como dueño y como comensal","","sigue"],
-["Publicar la 1.17.0 «Lista para vender» y repetir la oleada","","sigue"]]},
+["Pasar zod 3 a zod 4","La última alta de npm audit","hecho"],
+["Revisión de seguridad completa antes de vender","Sesiones, RLS, funciones públicas, subidas y encabezados","hecho"],
+["Tope por local en los llamados de mesa (S22)","Listo en código; sale como 1.17.1 cuando corras el esquema (60 de 60)","espera"],
+["Panel del restaurante a la altura de la landing","Navegación cómoda en el celular, transiciones, cifras animadas, estados vacíos que guían; sin tocar la lógica","hecho"],
+["Avisos claros al guardar, con errores entendibles y deshacer","Panel y super admin","hecho"],
+["Cocina y órdenes animadas","Entrada de la orden nueva, cambio de estado y aviso visual además del sonido","hecho"],
+["Carta del comensal: agregar, orden y «enviada» con movimiento","","hecho"],
+["Guía de primer uso para el dueño","Logo, carta, mesas e imprimir QR, con su avance","hecho"],
+["Accesibilidad AA","Contraste, foco, teclado, lector de pantalla y tamaño de toque","hecho"],
+["Rendimiento móvil: Lighthouse 90 o más","Cartas entre 90 y 100 en local; la landing queda en 70 a 75 por el video de la portada","curso"],
+["Pruebas automáticas del panel con sesión","Para que cada versión se valide sola","hecho"],
+["Revisión final de usabilidad como dueño y como comensal","","hecho"],
+["Publicar la 1.17.0 «Lista para vender»","main b965f06, en datafud.com desde el 19 dic","hecho"]]},
 {n:"Lo tuyo",h:"Lo que solo vos podés hacer. Sin apuro, en el orden que te sirva.",items:[
 ["Iniciar sesión en datafud.com/login y /admin en el Chrome de la compu","Para la oleada con sesión","steven"],
 ["Activar el doble factor del super admin en /admin/cuenta","Con una app de autenticación","steven"],
-["Correr el esquema de la 1.17 cuando te avise","Tope de llamados (S22)","steven"],
+["Correr el esquema de la rama s22-tope-llamados","60 de 60; con eso publico la 1.17.1","steven"],
 ["Vercel → datafud → Firewall: abrir la pestaña y mirar Attack Challenge Mode","Si está encendido sin un ataque, frena las vistas previas de WhatsApp y a Google","steven"],
 ["Decidir si tu cédula y provincia van en /terminos","De la revisión legal","steven"],
 ["Límites de intentos de Supabase Auth","","steven"],
