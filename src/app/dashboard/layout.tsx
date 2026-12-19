@@ -5,11 +5,11 @@ import { ReadOnlyBanner } from "@/components/shell/read-only-banner";
 export const dynamic = "force-dynamic";
 
 const nav: NavItem[] = [
-  { href: "/dashboard", label: "Resumen", icon: "grid" },
-  { href: "/dashboard/menu", label: "Menú", icon: "utensils" },
-  { href: "/dashboard/orders", label: "Órdenes", icon: "receipt" },
+  { href: "/dashboard", label: "Resumen", icon: "grid", tab: true },
+  { href: "/dashboard/menu", label: "Menú", icon: "utensils", tab: true },
+  { href: "/dashboard/orders", label: "Órdenes", icon: "receipt", tab: true },
   // Vista de cocina (1.16.0, D-074): las órdenes por preparar, en grande.
-  { href: "/dashboard/cocina", label: "Cocina", icon: "chef" },
+  { href: "/dashboard/cocina", label: "Cocina", icon: "chef", tab: true },
   { href: "/dashboard/tables", label: "Mesas y QR", icon: "qr" },
   { href: "/dashboard/reports", label: "Reportes", icon: "chart" },
   { href: "/dashboard/settings", label: "Configuración", icon: "settings" },

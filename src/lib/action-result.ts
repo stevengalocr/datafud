@@ -8,7 +8,7 @@ export const ok = <T = undefined,>(data?: T): ActionResult<T> => ({ ok: true, da
 export const fail = (error: string): { ok: false; error: string } => ({ ok: false, error });
 
 /** El primer mensaje de una validación de Zod. */
-export const zodFail = (e: ZodError) => fail(e.errors[0]?.message ?? "Revisá los datos del formulario.");
+export const zodFail = (e: ZodError) => fail(e.issues[0]?.message ?? "Revisá los datos del formulario.");
 
 /** Registra en el servidor un error de base y devuelve un mensaje para la interfaz. */
 export function dbFail(

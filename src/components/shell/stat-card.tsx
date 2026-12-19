@@ -31,7 +31,7 @@ export function StatCard({
       </p>
       {/* Cifras grandes (₡987 654 321) parten línea en vez de empujar la grilla en 375 px. */}
       <p className="mt-2 text-[1.5rem] font-semibold leading-tight tracking-tight text-brand-950 tabular-nums [overflow-wrap:anywhere] sm:text-[1.75rem] sm:leading-none">
-        {value}
+        <span key={value} className="value-in">{value}</span>
       </p>
       {hint && <p className="mt-2 text-xs text-stone-600">{hint}</p>}
     </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useOptimistic, useRef, useState, useTransition } from "react";
 import {
   assignProductCategory,
   createCategory,
@@ -21,6 +21,7 @@ import { Badge } from "@/components/ui/badge";
 import { Icon } from "@/components/ui/icon";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useFormSubmit } from "@/components/ui/use-form-submit";
+import { useToast } from "@/components/ui/toast";
 import { EmptyState } from "@/components/shell/empty-state";
 import { currencyDecimals, formatMoney, roundToCurrency } from "@/lib/currency/format";
 import { t } from "@/lib/i18n/dictionaries";
@@ -36,7 +37,7 @@ const fold = (v: string) => v.normalize("NFD").replace(/\p{Diacritic}/gu, "").to
 
 export function MenuManager({
   categories,
-  products,
+  products: savedProducts,
   currency,
   readOnly = false,
 }: {
@@ -47,6 +48,12 @@ export function MenuManager({
   readOnly?: boolean;
 }) {
   const [pending, start] = useTransition();
+  const notify = useToast();
+  // «Agotado» se ve al instante (es lo que se toca en pleno servicio); si el servidor lo rechaza,
+  // vuelve solo a como estaba.
+  const [products, showAvailability] = useOptimistic(savedProducts, (list, c: { id: string; available: boolean }) =>
+    list.map((p) => (p.id === c.id ? { ...p, is_available: c.available } : p))
+  );
   const [showCat, setShowCat] = useState(false);
   const [showProd, setShowProd] = useState(false);
   // Error de las acciones de la lista (eliminar, agotar): arriba. Los de cada formulario, debajo
@@ -103,23 +110,43 @@ export function MenuManager({
       return false;
     }
   };
-  const run = (fn: () => Promise<Res>) => start(async () => void (await exec(fn)));
+  const run = (fn: () => Promise<Res>, done: string) =>
+    start(async () => {
+      if (await exec(fn)) notify({ text: done });
+    });
+  const setAvailable = (p: Product, available: boolean, undo = false) =>
+    start(async () => {
+      showAvailability({ id: p.id, available });
+      if (await exec(() => toggleProductAvailability(p.id, available)))
+        notify({
+          text: `${t(p.name_i18n, "es")}: ${available ? "disponible otra vez" : "agotado, ya no se puede pedir"}.`,
+          action: undo ? undefined : { label: "Deshacer", run: () => setAvailable(p, !available, true) },
+        });
+    });
 
   // Formularios: lo escrito se queda si algo falla; se cierran (y vacían) solo si salió bien.
   const catForm = useFormSubmit(async (fd, form) => {
     if (await exec(() => createCategory(fd), setCatError)) {
+      notify({ text: "Categoría agregada." });
       form.reset();
       setShowCat(false);
     }
   });
   const editForm = useFormSubmit(async (fd) => {
-    if (await exec(() => updateCategory(fd), setEditError)) setEditing(null);
+    if (await exec(() => updateCategory(fd), setEditError)) {
+      notify({ text: "Categoría guardada." });
+      setEditing(null);
+    }
   });
   const editProdForm = useFormSubmit(async (fd) => {
-    if (await exec(() => updateProduct(fd), setEditProdError)) setEditingProd(null);
+    if (await exec(() => updateProduct(fd), setEditProdError)) {
+      notify({ text: "Platillo guardado. Ya se ve en tu carta." });
+      setEditingProd(null);
+    }
   });
   const prodForm = useFormSubmit(async (fd, form) => {
     if (await exec(() => createProduct(fd), setProdError)) {
+      notify({ text: "Platillo agregado a tu carta." });
       form.reset();
       setShowProd(false);
     }
@@ -148,7 +175,7 @@ export function MenuManager({
           : "Deja de aparecer en la carta. No tiene platillos.",
       confirmLabel: "Eliminar categoría",
     });
-    if (ok) run(() => deleteCategory(c.id));
+    if (ok) run(() => deleteCategory(c.id), `Categoría «${catName(c)}» eliminada.`);
   };
 
   const askDeleteProduct = async (p: Product) => {
@@ -157,7 +184,7 @@ export function MenuManager({
       description: "Sale de la carta. Las órdenes que ya lo pidieron conservan su nombre y su precio.",
       confirmLabel: "Eliminar platillo",
     });
-    if (ok) run(() => deleteProduct(p.id));
+    if (ok) run(() => deleteProduct(p.id), `«${t(p.name_i18n, "es")}» eliminado.`);
   };
 
   return (
@@ -478,7 +505,7 @@ export function MenuManager({
                                 categories={categories}
                                 catName={catName}
                                 disabled={pending || readOnly}
-                                onAssign={(categoryId) => run(() => assignProductCategory(p.id, categoryId))}
+                                onAssign={(categoryId) => run(() => assignProductCategory(p.id, categoryId), "Categoría asignada.")}
                               />
                             )}
                           </div>
@@ -486,7 +513,7 @@ export function MenuManager({
                             <Button
                               size="sm"
                               variant="soft"
-                              onClick={() => run(() => toggleProductAvailability(p.id, !p.is_available))}
+                              onClick={() => setAvailable(p, !p.is_available)}
                               disabled={pending || readOnly}
                             >
                               {p.is_available ? "Marcar agotado" : "Volver a ofrecer"}

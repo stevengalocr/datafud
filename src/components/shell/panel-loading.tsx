@@ -1,31 +1,91 @@
-// Esqueleto de carga de los paneles (admin/loading.tsx y dashboard/loading.tsx). Reserva el
-// lugar de la cabecera, las cifras y una tabla para que la página no salte al llegar los datos.
-// El pulso parte de opacidad completa y la regla global de reduced-motion lo apaga.
+// Esqueletos de carga de los paneles, uno por forma de página: reservan el lugar de lo que llega
+// para que nada salte. El pulso parte de opacidad completa y reduced-motion lo apaga.
 function Bar({ className }: { className: string }) {
   return <div className={`rounded-md bg-cream-200 ${className}`} />;
 }
+const BOX = "rounded-xl border border-stone-200 bg-white shadow-panel-sm";
+const times = (n: number) => Array.from({ length: n }, (_, i) => i);
 
-export function PanelLoading() {
+function Stats() {
+  return (
+    <div className="grid gap-3 sm:grid-cols-3 sm:gap-4">
+      {times(3).map((i) => (
+        <div key={i} className={`${BOX} px-5 py-4`}>
+          <Bar className="h-4 w-24" />
+          <Bar className="mt-3 h-7 w-16" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function List() {
+  return (
+    <div className={`${BOX} mt-6 p-5`}>
+      <Bar className="h-4 w-40" />
+      {times(4).map((i) => (
+        <Bar key={i} className="mt-4 h-10 w-full" />
+      ))}
+    </div>
+  );
+}
+
+function Cards({ columns }: { columns: string }) {
+  return (
+    <div className={`grid gap-4 ${columns}`}>
+      {times(6).map((i) => (
+        <div key={i} className={`${BOX} p-5`}>
+          <div className="flex justify-between gap-4">
+            <Bar className="h-6 w-24" />
+            <Bar className="h-6 w-20" />
+          </div>
+          <Bar className="mt-5 h-4 w-full" />
+          <Bar className="mt-2 h-4 w-2/3" />
+          <Bar className="mt-5 h-11 w-full" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Form() {
+  return (
+    <div className="space-y-6">
+      {times(2).map((i) => (
+        <div key={i} className={`${BOX} grid gap-5 p-5 sm:grid-cols-2`}>
+          {times(4).map((j) => (
+            <div key={j}>
+              <Bar className="h-4 w-28" />
+              <Bar className="mt-2 h-11 w-full" />
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function PanelLoading({ shape = "stats" }: { shape?: "stats" | "list" | "cards" | "columns" | "form" }) {
   return (
     <div role="status" aria-live="polite" className="animate-pulse">
       <span className="sr-only">Cargando…</span>
-      <Bar className="mb-3 h-3 w-24" />
       <Bar className="mb-3 h-8 w-56" />
       <Bar className="mb-8 h-4 w-80 max-w-full" />
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="rounded-xl border border-stone-200 bg-white px-5 py-4 shadow-panel-sm">
-            <Bar className="h-4 w-20" />
-            <Bar className="mt-3 h-7 w-12" />
-          </div>
-        ))}
-      </div>
-      <div className="mt-6 rounded-xl border border-stone-200 bg-white p-5 shadow-panel-sm">
-        <Bar className="h-4 w-40" />
-        {[0, 1, 2].map((i) => (
-          <Bar key={i} className="mt-4 h-10 w-full" />
-        ))}
-      </div>
+      {shape === "stats" && (
+        <>
+          <Stats />
+          <List />
+        </>
+      )}
+      {shape === "list" && (
+        <>
+          <List />
+          <List />
+        </>
+      )}
+      {shape === "cards" && <Cards columns="sm:grid-cols-2 xl:grid-cols-3" />}
+      {shape === "columns" && <Cards columns="lg:grid-cols-2" />}
+      {shape === "form" && <Form />}
     </div>
   );
 }

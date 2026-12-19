@@ -97,7 +97,7 @@ export async function placeOrder(
     clientRef: clientRef || undefined,
   });
   if (!parsed.success) {
-    const mensaje = parsed.error.errors[0]?.message ?? "";
+    const mensaje = parsed.error.issues[0]?.message ?? "";
     return { error: CODIGOS.has(mensaje) ? (mensaje as OrderErrorCode) : "generic" };
   }
 

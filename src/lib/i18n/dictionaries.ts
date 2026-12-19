@@ -3,6 +3,10 @@ import type { Lang } from "@/lib/supabase/types";
 // Diccionarios de UI para el menú del cliente (es/en/pt).
 export const dict = {
   es: {
+    added: "Agregado",
+    orderMore: "Pedir algo más",
+    lastOrder: "Orden enviada a las",
+    lastOrderDemo: "Demo: orden de ejemplo a las",
     menu: "Menú",
     addToOrder: "Agregar",
     yourOrder: "Tu orden",
@@ -50,6 +54,10 @@ export const dict = {
     callFailed: "No se pudo avisar. Probá de nuevo o levantá la mano.",
   },
   en: {
+    added: "Added",
+    orderMore: "Order something else",
+    lastOrder: "Order sent at",
+    lastOrderDemo: "Demo: sample order at",
     menu: "Menu",
     addToOrder: "Add",
     yourOrder: "Your order",
@@ -92,6 +100,10 @@ export const dict = {
     callFailed: "We couldn't send the call. Please try again or raise your hand.",
   },
   pt: {
+    added: "Adicionado",
+    orderMore: "Pedir mais alguma coisa",
+    lastOrder: "Pedido enviado às",
+    lastOrderDemo: "Demo: pedido de exemplo às",
     menu: "Cardápio",
     addToOrder: "Adicionar",
     yourOrder: "Seu pedido",

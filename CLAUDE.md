@@ -39,6 +39,10 @@ etiqueta "Render ilustrativo" (desde 2026-12-15 los de hardware dicen "Imagen il
   privacidad 1.1 y el enlace del formulario de contacto a `/privacidad`, que se omite si el build
   no trae `RESEND_API_KEY`); con `E2E_EMAIL`/`E2E_PASSWORD` y
   `E2E_BASE` prueba también el panel de un local de prueba.
+- `npm run test:panel` — los paneles con sesión (restaurante y super admin), la carta de una mesa y
+  axe AA, contra `scripts/supabase-local.mjs`: un Supabase en memoria con `schema.sql` y RLS reales.
+  Compila aparte en `.next-panel` (no pisa `.next`) y nunca toca producción. Un cambio en el panel o
+  en la carta la tiene que dejar en verde. `PANEL_CAPTURAS=<carpeta>` guarda una captura de cada página.
 - `npm run muestra -- muestra-<local>` — capturas de cómo se vería la carta de un prospecto, sin
   publicar nada (`docs/ventas/MUESTRA-PROSPECTO.md`). Arma la carta, la fotografía y la deshace.
 - BD: `supabase/schema.sql` (idempotente, sin usuarios) → `supabase/verify.sql` (SQL Editor o psql). Solo en desarrollo:
@@ -131,6 +135,9 @@ etiqueta "Render ilustrativo" (desde 2026-12-15 los de hardware dicen "Imagen il
 
 ## Trampas conocidas
 
+- `test:e2e` usa lo que ya esté escuchando en el puerto 3217. Un `next start` viejo ahí sirve otro
+  build y la carta «no responde»: correr con `E2E_BASE=http://localhost:<puerto libre>`.
+- Los avisos (`useToast`) confirman; los errores de un formulario van junto al formulario.
 - El middleware vive en `src/middleware.ts` (en la raíz Next lo ignoraba). Sin variables de Supabase
   no hace nada y solo cubre paneles, `/login` y la ruta privada. El build avisa que `supabase-js`
   usa `process.version` en el Edge Runtime: es conocido y no rompe.

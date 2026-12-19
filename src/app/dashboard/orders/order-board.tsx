@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { attendTableCall, updateOrderStatus } from "../actions";
-import { SoundToggle, useAvisoSonoro, useBeepOnNew } from "../aviso-sonoro";
+import { SoundToggle, useAvisoSonoro, useBeepOnNew, useNewIds, useTitleCount } from "../aviso-sonoro";
 import { CALL_LABEL, type TableCall } from "../_lib/table-calls";
 import { readItemOptions } from "@/lib/modifiers";
 import { Card } from "@/components/ui/card";
@@ -61,6 +61,9 @@ export function OrderBoard({
   const shownCalls = calls ?? lastCalls;
   const activeIds = (snapshot ?? lastGood)?.active.map((o) => o.id) ?? [];
   useBeepOnNew([...activeIds, ...shownCalls.map((c) => `${c.tableId}@${c.at}`)], sound.enabled, sound.beep);
+  const fresh = useNewIds(activeIds);
+  const freshCalls = useNewIds(shownCalls.map((c) => `${c.tableId}@${c.at}`));
+  useTitleCount(activeIds.length + shownCalls.length);
 
   // «Deshacer» dura un minuto: después la orden sigue su curso normal.
   useEffect(() => {
@@ -88,6 +91,7 @@ export function OrderBoard({
   const callsPanel = tableOrdering ? (
     <TableCallsPanel
       calls={shownCalls}
+      fresh={freshCalls}
       stale={calls === null}
       disabled={readOnly}
       onError={setError}
@@ -140,6 +144,7 @@ export function OrderBoard({
     <OrderCard
       key={o.id}
       order={o}
+      isNew={fresh.has(o.id)}
       currency={currency}
       today={today}
       busy={pending && busyId === o.id}
@@ -196,6 +201,7 @@ export function OrderBoard({
 
 function OrderCard({
   order: o,
+  isNew,
   currency,
   today,
   busy,
@@ -206,6 +212,8 @@ function OrderCard({
   onCancel,
 }: {
   order: OrderView;
+  /** Acaba de entrar: se resalta unos segundos. */
+  isNew: boolean;
   currency: string;
   today: string;
   busy: boolean;
@@ -226,7 +234,7 @@ function OrderCard({
 
   return (
     <li>
-      <Card className="flex h-full flex-col p-5" aria-busy={busy}>
+      <Card className={`flex h-full flex-col p-5 ${isNew ? "order-new" : ""}`} aria-busy={busy}>
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h3 className="font-display text-xl leading-tight text-brand-950 [overflow-wrap:anywhere]">
@@ -242,7 +250,12 @@ function OrderCard({
               </p>
             )}
           </div>
-          <Badge className={ORDER_STATUS_COLOR[o.status]}>{ORDER_STATUS_LABEL[o.status]}</Badge>
+          <div className="flex shrink-0 flex-col items-end gap-1.5">
+            <span key={o.status} className="value-in">
+              <Badge className={ORDER_STATUS_COLOR[o.status]}>{ORDER_STATUS_LABEL[o.status]}</Badge>
+            </span>
+            {isNew && <Badge className="bg-accent-100 text-accent-900">Recién llegó</Badge>}
+          </div>
         </div>
 
         <ul className="mt-4 space-y-1.5 text-sm">
@@ -313,12 +326,15 @@ function minutesSince(iso: string, now: number) {
 // botón del sonido, que avisa tanto las órdenes nuevas como los llamados.
 function TableCallsPanel({
   calls,
+  fresh,
   stale,
   disabled,
   onError,
   soundToggle,
 }: {
   calls: TableCall[];
+  /** Llamados que acaban de entrar (`mesa@hora`): se resaltan. */
+  fresh: ReadonlySet<string>;
   /** La última carga de llamados falló: se muestran los anteriores. */
   stale: boolean;
   disabled: boolean;
@@ -374,7 +390,7 @@ function TableCallsPanel({
             return (
               <li
                 key={c.tableId}
-                className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 ${c.kind === "bill" ? "border-accent-300 bg-accent-50" : "border-brand-200 bg-brand-50"}`}
+                className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 ${fresh.has(`${c.tableId}@${c.at}`) ? "order-new" : ""} ${c.kind === "bill" ? "border-accent-300 bg-accent-50" : "border-brand-200 bg-brand-50"}`}
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <Icon name={c.kind === "bill" ? "receipt" : "bell"} size={22} className="shrink-0 text-brand-800" />

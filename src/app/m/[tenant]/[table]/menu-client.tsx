@@ -81,6 +81,10 @@ const HEX_RE = /^#[0-9a-fA-F]{6}$/;
 
 type Envio = { sig: string; ref: string; createdAt: number };
 
+const CLOCK_LOCALE: Record<Lang, string> = { es: "es-CR", en: "en-US", pt: "pt-BR" };
+/** La hora del teléfono del comensal: «12:43 p. m.». */
+const clock = (at: Date, lang: Lang) => at.toLocaleTimeString(CLOCK_LOCALE[lang], { hour: "numeric", minute: "2-digit" });
+
 /** Porcentaje legible: «10 %», «7,5 %». */
 const formatPct = (n: number) => `${Number.isInteger(n) ? n : String(n).replace(".", ",")} %`;
 
@@ -158,7 +162,13 @@ export function MenuClient({
     subtotal: number;
     service: number;
     total: number;
+    at: Date;
   } | null>(null);
+  // Hora de la última orden enviada: la carta la recuerda para que nadie mande lo mismo dos veces
+  // por no estar seguro de si salió.
+  const [lastSentAt, setLastSentAt] = useState<Date | null>(null);
+  // Lo último que se agregó, para el lector de pantalla (a la vista, salta el contador).
+  const [added, setAdded] = useState("");
   // Platillo con opciones que se está eligiendo (hoja de opciones, D-071).
   const [choosing, setChoosing] = useState<string | null>(null);
   // Aviso del último llamado de la mesa (D-073): qué se pidió y si salió bien.
@@ -349,14 +359,22 @@ export function MenuClient({
   const sentTitleRef = useRef<HTMLHeadingElement>(null);
   const hasSent = sent !== null;
   useEffect(() => {
-    if (hasSent) sentTitleRef.current?.focus();
+    if (!hasSent) return;
+    window.scrollTo(0, 0);
+    sentTitleRef.current?.focus();
   }, [hasSent]);
 
-  const add = (id: string) =>
+  const announce = (productId: string, quantity: number) => {
+    const p = productById.get(productId);
+    if (p) setAdded(`${d.added}: ${t(p.name_i18n, lang)} (${quantity})`);
+  };
+  const add = (id: string) => {
+    announce(parseLineKey(id).productId, Math.min(MAX_QTY, (cart[id] ?? 0) + 1));
     setCart((c) => {
       if (!(id in c) && Object.keys(c).length >= MAX_LINES) return c;
       return { ...c, [id]: Math.min(MAX_QTY, (c[id] ?? 0) + 1) };
     });
+  };
   const remove = (id: string) =>
     setCart((c) => {
       const n = (c[id] ?? 0) - 1;
@@ -452,7 +470,10 @@ export function MenuClient({
   }, [restored, cartEmpty, envioKey]);
 
   const finish = () => {
-    setSent({ lines: lines.map((l) => ({ key: l.key, quantity: l.quantity })), subtotal, service, total });
+    const at = new Date();
+    setLastSentAt(at);
+    setAdded("");
+    setSent({ lines: lines.map((l) => ({ key: l.key, quantity: l.quantity })), subtotal, service, total, at });
     setCartOpen(false);
     setCart({});
     setNote("");
@@ -541,20 +562,23 @@ export function MenuClient({
   // ── Pantalla de confirmación ──────────────────────────────
   if (sent) {
     return (
-      <div lang={lang} className="flex min-h-screen flex-col items-center justify-center bg-cream-50 px-6 py-10 text-center">
-        <div
-          className="flex h-20 w-20 animate-[scale-in_0.5s_cubic-bezier(0.23,1,0.32,1)_both] items-center justify-center rounded-full text-white shadow-lg"
-          style={{ backgroundColor: primary }}
-        >
-          <Icon name="check" size={38} />
+      <div lang={lang} className="flex min-h-screen flex-col items-center bg-cream-50 pb-10 text-center">
+        {/* Franja grande del color del local: de un vistazo se ve que la orden salió, con la mesa y
+            la hora para mostrársela al personal. */}
+        <div className="flex w-full flex-col items-center px-6 pb-10 pt-14 text-white" style={{ backgroundColor: primary }}>
+          <div className="sent-mark flex h-24 w-24 items-center justify-center rounded-full bg-white" style={{ color: primary }}>
+            <Icon name="check" size={52} strokeWidth={2.5} />
+          </div>
+          <h1 ref={sentTitleRef} tabIndex={-1} className="mt-6 max-w-md font-display text-3xl leading-tight text-white focus:outline-none">
+            {demo ? d.orderSentDemo : d.orderSent}
+          </h1>
+          <p className="mt-3 text-base font-semibold [overflow-wrap:anywhere]">
+            {label ? `${label} · ` : ""}
+            {clock(sent.at, lang)}
+          </p>
+          <p className="mt-1 text-sm [overflow-wrap:anywhere]">{data.settings.restaurant_name}</p>
         </div>
-        <h1 ref={sentTitleRef} tabIndex={-1} className="mt-7 font-display text-3xl text-brand-900 focus:outline-none">
-          {demo ? d.orderSentDemo : d.orderSent}
-        </h1>
-        <p className="mt-3 text-sm text-stone-600 [overflow-wrap:anywhere]">
-          {data.settings.restaurant_name}
-          {label ? ` · ${label}` : ""}
-        </p>
+        <div className="flex w-full flex-col items-center px-6">
         <section aria-labelledby="carta-resumen" className="mt-7 w-full max-w-sm rounded-2xl border border-stone-200 bg-white p-4 text-left">
           <h2 id="carta-resumen" className="text-xs font-bold uppercase tracking-widest text-stone-600">{d.orderSummary}</h2>
           <ul className="mt-3 space-y-2">
@@ -596,8 +620,9 @@ export function MenuClient({
           className="mt-8 inline-flex h-12 items-center justify-center rounded-xl px-7 text-sm font-bold uppercase tracking-widest text-white shadow-sm transition-transform duration-200 active:scale-[0.98]"
           style={{ backgroundColor: primary }}
         >
-          {d.menu}
+          {d.orderMore}
         </button>
+        </div>
       </div>
     );
   }
@@ -652,7 +677,7 @@ export function MenuClient({
                     onClick={() => setLang(l)}
                     // El texto visible es "es"/"en": sin esto un lector de pantalla no dice qué
                     // idioma es ni cuál está activo.
-                    aria-label={LANG_NAMES[l] ?? l}
+                    aria-label={`${l.toUpperCase()}, ${LANG_NAMES[l] ?? l}`}
                     aria-pressed={lang === l}
                     className={`flex min-h-11 min-w-11 items-center justify-center rounded-full px-2.5 text-[11px] font-bold uppercase transition-colors duration-200 ${lang === l ? "bg-white text-brand-900" : "text-white/80"}`}
                   >
@@ -671,7 +696,9 @@ export function MenuClient({
           {/* Llamados de la mesa (D-073): solo donde el local recibe pedidos desde la mesa. */}
           {canCall && (
             <div className="mt-5" data-carta-llamados>
-              <div className="flex flex-wrap gap-2">
+              {/* En el teléfono, uno debajo del otro siempre: si dependiera del ancho de la letra, al
+                  cargar la fuente cambiarían de fila y la carta entera saltaría. */}
+              <div className="flex flex-col items-start gap-2 sm:flex-row">
                 {(["waiter", "bill"] as const).map((kind) => (
                   <button
                     key={kind}
@@ -701,6 +728,14 @@ export function MenuClient({
           )}
         </div>
       </header>
+
+      <p role="status" aria-live="polite" className="sr-only">{added}</p>
+      {lastSentAt && (
+        <p className="flex items-center justify-center gap-2 bg-brand-50 px-5 py-3 text-center text-sm font-semibold text-brand-900">
+          <Icon name="check-circle" size={18} className="shrink-0" />
+          {demo ? d.lastOrderDemo : d.lastOrder} {clock(lastSentAt, lang)}
+        </p>
+      )}
 
       {/* ── Chips de categoría (sticky scroll-spy) ────────── */}
       <nav
@@ -852,7 +887,7 @@ export function MenuClient({
             style={{ backgroundColor: primary }}
           >
             <span className="flex items-center gap-3">
-              <span className="flex h-7 min-w-7 items-center justify-center rounded-full px-2 text-sm tabular-nums" style={{ backgroundColor: accent }}>{count}</span>
+              <span key={count} className="cart-bump flex h-7 min-w-7 items-center justify-center rounded-full px-2 text-sm tabular-nums" style={{ backgroundColor: accent }}>{count}</span>
               <span className="text-sm uppercase tracking-widest">{d.yourOrder}</span>
             </span>
             <span className="font-display text-lg">{formatMoney(total, currency, undefined, lang)}</span>
@@ -863,13 +898,13 @@ export function MenuClient({
       {/* ── Hoja del carrito (bottom sheet) ───────────────── */}
       {ordering && cartOpen && (
         <div className="fixed inset-0 z-50">
-          <div className="absolute inset-0 animate-[fade-in_0.25s_ease] bg-brand-950/60" onClick={closeCart} />
+          <div className="absolute inset-0 scrim-in bg-brand-950/60" onClick={closeCart} />
           <div
             ref={sheetRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="carta-hoja-titulo"
-            className="absolute inset-x-0 bottom-0 mx-auto max-w-2xl rounded-t-3xl bg-cream-50 shadow-2xl animate-[fade-up_0.3s_cubic-bezier(0.23,1,0.32,1)_both]"
+            className="absolute inset-x-0 bottom-0 mx-auto max-w-2xl rounded-t-3xl bg-cream-50 shadow-2xl sheet-in"
           >
             <div className="flex items-center justify-between border-b border-stone-200 px-5 py-3">
               <h2 id="carta-hoja-titulo" className="font-display text-xl text-brand-900">{d.yourOrder}</h2>
@@ -988,6 +1023,7 @@ export function MenuClient({
             // Con 30 líneas distintas no entra otra (tope de place_order): la hoja se queda abierta y lo dice.
             if (!(key in cart) && Object.keys(cart).length >= MAX_LINES) return false;
             setCart((c) => ({ ...c, [key]: Math.min(MAX_QTY, (c[key] ?? 0) + quantity) }));
+            announce(choosingProduct.id, Math.min(MAX_QTY, (cart[key] ?? 0) + quantity));
             setChoosing(null);
             return true;
           }}
@@ -1116,13 +1152,13 @@ function OptionsSheet({
 
   return (
     <div className="fixed inset-0 z-50">
-      <div className="absolute inset-0 animate-[fade-in_0.25s_ease] bg-brand-950/60" onClick={onClose} />
+      <div className="absolute inset-0 scrim-in bg-brand-950/60" onClick={onClose} />
       <div
         ref={sheetRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[88vh] max-w-2xl flex-col rounded-t-3xl bg-cream-50 shadow-2xl animate-[fade-up_0.3s_cubic-bezier(0.23,1,0.32,1)_both]"
+        className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[88vh] max-w-2xl flex-col rounded-t-3xl bg-cream-50 shadow-2xl sheet-in"
       >
         <div className="flex items-start justify-between gap-3 border-b border-stone-200 px-5 py-3">
           <div className="min-w-0">

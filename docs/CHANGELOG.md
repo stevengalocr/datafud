@@ -7,6 +7,43 @@ Todas las versiones notables del proyecto. Formato basado en
 
 ## [Unreleased]
 
+- S22 (tope de llamados por mesa y por local) espera en la rama `s22-tope-llamados`: cambia
+  `schema.sql` (60 filas en `verify.sql`) y sale como 1.17.1 cuando Steven lo aplique en producción.
+
+---
+
+## [1.17.0] — 2026-12-19 · Lista para vender
+
+El panel y la carta a la altura de la landing, sin tocar el núcleo (pedidos, opciones, servicio,
+llamados y aislamiento quedan igual). **Sin cambios de esquema.**
+
+### Agregado
+- **Guía de arranque** en el Resumen de un local nuevo: carta, logo y colores, mesas, e imprimir los
+  QR con una orden de prueba. Avanza sola con los datos y desaparece cuando el local ya opera.
+- **Avisos** al guardar, agregar, eliminar o cambiar algo, en el panel y en el super admin, con
+  **«Deshacer»** al marcar un platillo agotado y al mover una orden en Cocina (también en pantalla completa).
+- **Barra de abajo en el teléfono**: Resumen, Menú, Órdenes y Cocina al alcance del pulgar, y el
+  resto en la hoja «Más».
+- **Orden nueva inconfundible** en Órdenes y Cocina: entra con movimiento, el borde late y dice
+  «Recién llegó»; la pestaña del navegador cuenta lo pendiente («(3) …»).
+- **Carta:** el contador salta al agregar, la confirmación ocupa la pantalla con la mesa y la hora, y
+  la carta recuerda «Orden enviada a las…» para que nadie pida dos veces.
+- `npm run test:panel`: los paneles **con sesión**, en navegador real, contra una base local con el
+  esquema y la RLS de verdad (`scripts/supabase-local.mjs`). Incluye axe (WCAG 2.2 AA) en cada página.
+
+### Cambiado
+- «Agotado» se ve al instante y vuelve solo si el servidor lo rechaza.
+- Esqueletos de carga con la forma de cada página.
+- La carta y la portada ya no saltan al cargar (la carta de mesa pasó de 91 a 97–100 en Lighthouse móvil).
+
+### Seguridad
+- zod 4, postcss 8.5 y Next 15.5.31: `npm audit --omit=dev` da **0 vulnerabilidades** (S23).
+- Revisión completa de acciones, sesiones, subidas, RLS y encabezados: sin hallazgos nuevos.
+
+### Verificado
+- typecheck, lint, build, `test:esquema` 59/59, `test:carta`, `test:auth`, `test:opciones`,
+  `test:e2e` 27/27 y `test:panel` 125/125.
+
 ---
 
 ## [1.16.1] — 2026-12-15 · Seguridad de dependencias

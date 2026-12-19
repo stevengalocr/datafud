@@ -79,6 +79,8 @@ const securityHeaders = [
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Otra carpeta de salida para `npm run test:panel` (build contra la base local de prueba): no pisa .next.
+  distDir: process.env.DATAFUD_DIST_DIR || ".next",
   // Fija la raíz del proyecto (hay otro lockfile en la carpeta de usuario).
   outputFileTracingRoot: __dirname,
   // Solo Supabase Storage (D-054): las fotos y logos que suba un local cuando se encienda el

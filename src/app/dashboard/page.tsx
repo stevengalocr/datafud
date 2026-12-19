@@ -20,11 +20,12 @@ import type { Order, OrderStatus } from "@/lib/supabase/types";
 import { fetchAll, must, mustCount } from "./_lib/queries";
 import { withDetails } from "./_lib/orders";
 import { ACTIVE_STATUSES } from "./_lib/order-status";
+import { SetupGuide } from "./setup-guide";
 
 export const dynamic = "force-dynamic";
 
 export default async function DashboardHome() {
-  const { tenant, settings } = await getTenantContext();
+  const { tenant, settings, plan } = await getTenantContext();
   const supabase = await createClient();
   const currency = settings?.currency_code ?? "USD";
 
@@ -32,7 +33,7 @@ export default async function DashboardHome() {
   // el servidor ya está en el día siguiente. Las cifras salen de todas las órdenes de hoy, no de
   // las últimas que entren en una página.
   const since = startOfLocalDayIso();
-  const [todayRows, activeCount, recentRows] = await Promise.all([
+  const [todayRows, activeCount, recentRows, productCount, tableCount] = await Promise.all([
     fetchAll<{ id: string; total: number; status: OrderStatus }>("órdenes de hoy", (from, to) =>
       supabase
         .from("orders")
@@ -57,6 +58,17 @@ export default async function DashboardHome() {
       .order("id")
       .limit(8)
       .then((r) => must<Order>(r, "órdenes recientes")),
+    // Para la guía de arranque: qué tiene listo el local.
+    supabase
+      .from("products")
+      .select("id", { count: "exact", head: true })
+      .eq("tenant_id", tenant.id)
+      .then((r) => mustCount(r, "platillos")),
+    supabase
+      .from("tables")
+      .select("id", { count: "exact", head: true })
+      .eq("tenant_id", tenant.id)
+      .then((r) => mustCount(r, "mesas")),
   ]);
   const recent = await withDetails(supabase, tenant.id, recentRows, { items: false });
 
@@ -94,6 +106,16 @@ export default async function DashboardHome() {
           </span>
         </p>
       )}
+
+      <SetupGuide
+        ordering={plan.tableOrdering}
+        progress={{
+          logo: Boolean(settings?.logo_url),
+          menu: productCount > 0,
+          tables: tableCount > 0,
+          firstOrder: recentRows.length > 0,
+        }}
+      />
 
       <section aria-label="Cifras de hoy" className="panel-stagger grid gap-3 sm:grid-cols-3 sm:gap-4">
         {stats.map((s) => (

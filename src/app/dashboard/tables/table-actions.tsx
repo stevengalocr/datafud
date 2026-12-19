@@ -7,16 +7,20 @@ import { FieldHint, Input, Label } from "@/components/ui/input";
 import { Icon } from "@/components/ui/icon";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useFormSubmit } from "@/components/ui/use-form-submit";
+import { useToast } from "@/components/ui/toast";
 
 export function AddTableForm({ readOnly = false }: { readOnly?: boolean }) {
   const [error, setError] = useState<string | null>(null);
+  const notify = useToast();
   // El nombre escrito se queda si algo falla; el campo se vacía solo si la mesa se creó.
   const { onSubmit, pending } = useFormSubmit(async (fd, form) => {
     setError(null);
     try {
       const res = await createTable(fd);
-      if (res.ok) form.reset();
-      else setError(res.error);
+      if (res.ok) {
+        form.reset();
+        notify({ text: `${String(fd.get("label")).trim()} agregada. Su QR ya está en la lista.` });
+      } else setError(res.error);
     } catch {
       setError("No se pudo agregar la mesa. Revisá tu conexión y probá de nuevo.");
     }
@@ -53,6 +57,7 @@ export function AddTableForm({ readOnly = false }: { readOnly?: boolean }) {
 export function DeleteTableButton({ id, label, readOnly = false }: { id: string; label: string; readOnly?: boolean }) {
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const notify = useToast();
   const { confirm, dialog } = useConfirm();
 
   const onDelete = async () => {
@@ -68,6 +73,7 @@ export function DeleteTableButton({ id, label, readOnly = false }: { id: string;
       try {
         const res = await deleteTable(id);
         if (!res.ok) setError(res.error);
+        else notify({ text: `${label} eliminada.` });
       } catch {
         setError("No se pudo eliminar la mesa. Revisá tu conexión y probá de nuevo.");
       }
@@ -105,6 +111,7 @@ export function DeleteTableButton({ id, label, readOnly = false }: { id: string;
 export function RotateTokenButton({ id, label, readOnly = false }: { id: string; label: string; readOnly?: boolean }) {
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const notify = useToast();
   const { confirm, dialog } = useConfirm();
 
   const onRotate = async () => {
@@ -121,6 +128,7 @@ export function RotateTokenButton({ id, label, readOnly = false }: { id: string;
       try {
         const res = await rotateTableToken(id);
         if (!res.ok) setError(res.error);
+        else notify({ text: `QR de ${label} cambiado. Descargá el nuevo.` });
       } catch {
         setError("No se pudo cambiar el QR. Revisá tu conexión y probá de nuevo.");
       }
@@ -136,7 +144,7 @@ export function RotateTokenButton({ id, label, readOnly = false }: { id: string;
         pending={pending}
         pendingText="Cambiando…"
         disabled={readOnly}
-        aria-label={`Cambiar el QR de ${label}`}
+        aria-label={`Cambiar QR de ${label}`}
       >
         <Icon name="qr" size={16} />
         Cambiar QR

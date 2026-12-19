@@ -48,3 +48,6 @@ yarn-error.log*
 
 # Caché del hook de diseño (se regenera sola); la config de .impeccable/ sí se versiona.
 .impeccable/hook.cache.json
+
+# build de npm run test:panel
+/.next-panel/

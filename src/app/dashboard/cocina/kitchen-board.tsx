@@ -2,12 +2,14 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { updateOrderStatus } from "../actions";
-import { SoundToggle, useAvisoSonoro, useBeepOnNew } from "../aviso-sonoro";
+import { SoundToggle, useAvisoSonoro, useBeepOnNew, useNewIds, useTitleCount } from "../aviso-sonoro";
 import type { OrderView } from "../_lib/orders";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
+import { useToast } from "@/components/ui/toast";
 import { EmptyState } from "@/components/shell/empty-state";
 import { PanelError } from "@/components/shell/panel-states";
+import { ORDER_STATUS_LABEL } from "@/lib/constants";
 import { formatTime } from "@/lib/dates";
 import { readItemOptions } from "@/lib/modifiers";
 import type { OrderStatus } from "@/lib/supabase/types";
@@ -44,6 +46,9 @@ export function KitchenBoard({
   const rootRef = useRef<HTMLDivElement>(null);
   const sound = useAvisoSonoro();
   useBeepOnNew(list?.filter((o) => o.status === "pending").map((o) => o.id) ?? [], sound.enabled, sound.beep);
+  const fresh = useNewIds(list?.map((o) => o.id) ?? []);
+  useTitleCount(list?.length ?? 0);
+  const notify = useToast();
 
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 30_000);
@@ -69,13 +74,20 @@ export function KitchenBoard({
     }
   };
 
-  const advance = (o: OrderView, to: OrderStatus) => {
+  // Un toque de más en la cocina se arregla ahí mismo: el aviso trae «Deshacer» (una vez, y la base
+  // cierra la ventana igual que en Órdenes).
+  const move = (o: OrderView, from: OrderStatus, to: OrderStatus, undo = false) => {
     setError(null);
     setBusyId(o.id);
     start(async () => {
       try {
-        const res = await updateOrderStatus(o.id, o.status, to);
+        const res = await updateOrderStatus(o.id, from, to);
         if (!res.ok) setError(`${o.tableLabel}: ${res.error}`);
+        else
+          notify({
+            text: `${o.tableLabel}: «${ORDER_STATUS_LABEL[to]}»`,
+            action: undo ? undefined : { label: "Deshacer", run: () => move(o, to, from, true) },
+          });
       } catch {
         setError("No se pudo cambiar la orden. Revisá la conexión y probá de nuevo.");
       } finally {
@@ -102,7 +114,7 @@ export function KitchenBoard({
               mins >= WAIT_LATE ? "border-rose-300 bg-rose-50" : mins >= WAIT_WARN ? "border-accent-300 bg-accent-50" : "border-stone-200 bg-white";
             const busy = pending && busyId === o.id;
             return (
-              <li key={o.id} className={`rounded-2xl border-2 p-5 shadow-sm ${tone}`} aria-busy={busy}>
+              <li key={o.id} className={`rounded-2xl border-2 p-5 shadow-sm ${tone} ${fresh.has(o.id) ? "order-new" : ""}`} aria-busy={busy}>
                 <div className="flex items-start justify-between gap-3">
                   <p className="font-display text-3xl leading-none text-brand-950 [overflow-wrap:anywhere]">{o.tableLabel}</p>
                   <p className="shrink-0 text-right text-sm text-stone-700">
@@ -133,7 +145,7 @@ export function KitchenBoard({
                     <span className="font-bold">Nota:</span> {o.customer_note}
                   </p>
                 )}
-                <Button className="mt-5 h-14 w-full text-base" onClick={() => advance(o, to)} disabled={pending || readOnly}>
+                <Button className="mt-5 h-14 w-full text-base" onClick={() => move(o, o.status, to)} disabled={pending || readOnly}>
                   {busy ? "Guardando…" : action}
                 </Button>
               </li>

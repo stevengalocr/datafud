@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { FieldHint, Input, Label, Select } from "@/components/ui/input";
 import { useFormSubmit } from "@/components/ui/use-form-submit";
+import { useToast } from "@/components/ui/toast";
 import { LANG_LABEL } from "@/lib/constants";
 import type { Currency, Lang, TenantSettings } from "@/lib/supabase/types";
 
@@ -28,6 +29,7 @@ export function SettingsForm({
   /** Local suspendido o cancelado: el servidor rechaza el guardado; el botón ya lo dice. */
   readOnly: boolean;
 }) {
+  const notify = useToast();
   const [status, setStatus] = useState<"idle" | "saved" | "error">("idle");
   const [errorText, setErrorText] = useState<string | null>(null);
   // Configuración: nunca se resetea (lo que se guardó es lo que queda en pantalla).
@@ -38,6 +40,7 @@ export function SettingsForm({
       if (res.ok) {
         setErrorText(null);
         setStatus("saved");
+        notify({ text: "Cambios guardados. Ya se ven en tu carta." });
       } else {
         setErrorText(res.error);
         setStatus("error");
@@ -242,7 +245,7 @@ export function SettingsForm({
         {readOnly && (
           <FieldHint className="font-medium">Tu panel está en solo lectura: los cambios no se pueden guardar.</FieldHint>
         )}
-        <div aria-live="polite" className="min-h-5">
+        <div aria-live={status === "saved" ? "off" : "polite"} className="min-h-5">
           {status === "saved" && (
             <FieldHint tone="success" className="font-medium">Cambios guardados.</FieldHint>
           )}

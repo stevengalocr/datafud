@@ -1,6 +1,6 @@
 {
   "name": "datafud",
-  "version": "1.16.1",
+  "version": "1.17.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -14,6 +14,7 @@
     "test:auth": "node --experimental-strip-types --no-warnings scripts/prueba-contrasena-temporal.mts",
     "test:esquema": "node scripts/prueba-esquema.mjs",
     "test:opciones": "node --experimental-strip-types --no-warnings scripts/prueba-opciones.mts",
+    "test:panel": "node scripts/panel-e2e.mjs",
     "test:e2e": "node scripts/e2e.mjs",
     "muestra": "node scripts/muestra-prospecto.mjs"
   },
@@ -27,7 +28,7 @@
     "react-dom": "19.0.0",
     "resend": "^6.28.1",
     "sharp": "^0.35.4",
-    "zod": "^3.23.8"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.10",
@@ -37,10 +38,16 @@
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "autoprefixer": "^10.4.20",
+    "axe-core": "^4.14.1",
     "eslint": "^8.57.1",
     "eslint-config-next": "^15.5.25",
-    "postcss": "^8.4.49",
+    "postcss": "^8.5.35",
     "tailwindcss": "^3.4.17",
     "typescript": "^5.6.3"
+  },
+  "overrides": {
+    "next": {
+      "postcss": "$postcss"
+    }
   }
 }

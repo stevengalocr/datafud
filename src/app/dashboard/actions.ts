@@ -129,7 +129,7 @@ function parseModifiers(formData: FormData, currency: string | null | undefined)
     return { ok: false as const, error: "No se pudieron leer las opciones. Recargá la página y probá de nuevo." };
   }
   const parsed = modifiersSchema.safeParse(json);
-  if (!parsed.success) return { ok: false as const, error: parsed.error.errors[0]?.message ?? "Revisá las opciones del platillo." };
+  if (!parsed.success) return { ok: false as const, error: parsed.error.issues[0]?.message ?? "Revisá las opciones del platillo." };
   return {
     ok: true as const,
     value: parsed.data.map((g) => ({

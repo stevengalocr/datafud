@@ -196,7 +196,7 @@ export function ModifiersEditor({
                 size="sm"
                 variant="danger-soft"
                 onClick={() => setGroups((gs) => gs.filter((_, i) => i !== gi))}
-                aria-label={`Quitar el grupo ${g.es || gi + 1}`}
+                aria-label={`Quitar grupo ${g.es || gi + 1}`}
               >
                 <Icon name="trash" size={16} /> Quitar grupo
               </Button>

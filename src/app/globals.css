@@ -314,14 +314,52 @@ body {
   to { transform: none; }
 }
 
-/* Panel lateral del menú en el teléfono. Entra deslizándose 24 px, sin opacidad: si la
-   animación no corre, el panel ya está visible en su lugar. Sin `fill-mode` a propósito. */
-.drawer-in {
-  animation: drawer-in 240ms var(--ease-out);
+/* Hojas que suben desde abajo (menú «Más» del teléfono, la orden y las opciones en la carta). */
+.sheet-in {
+  animation: sheet-in 280ms var(--ease-out);
 }
-@keyframes drawer-in {
-  from { transform: translateX(-24px); }
+@keyframes sheet-in {
+  from { transform: translateY(48px); }
   to { transform: none; }
+}
+/* Avisos del panel: suben 12 px. */
+.toast-in {
+  animation: toast-in 220ms var(--ease-out);
+}
+@keyframes toast-in {
+  from { transform: translateY(12px) scale(0.98); }
+}
+/* Una cifra o un estado que cambia: el valor nuevo entra desde abajo. Lleva `key={valor}`. */
+.value-in {
+  display: inline-block;
+  animation: value-in 240ms var(--ease-out);
+}
+@keyframes value-in {
+  from { transform: translateY(0.35em); }
+}
+/* Una orden que acaba de entrar al tablero o a la cocina: baja a su lugar y el borde late dos veces. */
+.order-new {
+  animation: order-in 280ms var(--ease-out), order-ring 1.1s ease-in-out 280ms 2;
+}
+@keyframes order-in {
+  from { transform: translateY(-14px) scale(0.98); }
+}
+@keyframes order-ring {
+  50% { box-shadow: 0 0 0 5px rgb(184 146 63 / 0.55); }
+}
+/* El contador de «Tu orden» salta al sumar un platillo. */
+.cart-bump {
+  animation: cart-bump 260ms var(--ease-out);
+}
+@keyframes cart-bump {
+  from { transform: scale(1.35); }
+}
+/* Orden enviada: la marca entra creciendo. Si la animación no corre, ya está completa. */
+.sent-mark {
+  animation: sent-mark 420ms var(--ease-out);
+}
+@keyframes sent-mark {
+  from { transform: scale(0.7); }
 }
 /* El velo oscurece de a poco. Si se congela queda transparente, pero el panel sigue a la vista. */
 .scrim-in {
@@ -388,7 +426,12 @@ body {
   .code-digit,
   .code-caret,
   .code-shake,
-  .drawer-in { animation: none !important; }
+  .sheet-in,
+  .toast-in,
+  .value-in,
+  .order-new,
+  .cart-bump,
+  .sent-mark { animation: none !important; }
 }
 
 /* ── La carta en papel (D-044) ──────────────────────────────────────────────
@@ -707,6 +750,18 @@ body {
       inset: 0;
       pointer-events: none;
       background: linear-gradient(180deg, rgba(10, 26, 19, 0) 88%, #0a1a13 100%);
+    }
+    /* La misma cuenta que hace medir() en hero-escaneo.tsx (la imagen vertical, 3:4, cubre la
+       pantalla): así el póster y el fundido ya están en su lugar antes del JS y nada salta. */
+    .he-poster,
+    .he-video,
+    .he-fundido {
+      --ancho: max(100vw, 75svh);
+      inset: auto;
+      left: calc((100vw - var(--ancho)) / 2);
+      top: calc((100svh - var(--ancho) / 0.75) / 2);
+      width: var(--ancho);
+      height: calc(var(--ancho) / 0.75);
     }
     .he-col {
       pointer-events: auto;

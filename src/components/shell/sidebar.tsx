@@ -8,8 +8,10 @@ import { useFormStatus } from "react-dom";
 import { cn } from "@/lib/utils/cn";
 import { logoutAction } from "@/app/(auth)/actions";
 import { Icon, type IconName } from "@/components/ui/icon";
+import { ToastProvider } from "@/components/ui/toast";
 
-export type NavItem = { href: string; label: string; icon: IconName };
+/** `tab`: sale en la barra de abajo del teléfono (cuatro como máximo; el resto queda en «Más»). */
+export type NavItem = { href: string; label: string; icon: IconName; tab?: boolean };
 
 function isActive(pathname: string, href: string) {
   return (
@@ -106,7 +108,12 @@ function LogoutSubmit() {
   );
 }
 
-// Shell responsivo: sidebar fijo en escritorio, barra + panel lateral en el teléfono.
+const TAB_CLASS =
+  "flex min-h-14 w-full cursor-pointer flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-semibold [-webkit-tap-highlight-color:transparent] transition-transform duration-[160ms] ease-out-expo active:scale-[0.94]";
+const TAB_ICON_CLASS = "flex h-7 w-12 items-center justify-center rounded-full";
+
+// Shell responsivo: sidebar fijo en escritorio; en el teléfono, las secciones de todos los días van
+// en una barra abajo, al alcance del pulgar, y el resto en la hoja «Más».
 export function AppShell({
   brand,
   subtitle,
@@ -119,6 +126,8 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const tabs = items.filter((i) => i.tab);
+  const inMore = items.some((i) => !i.tab && isActive(pathname, i.href));
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -158,7 +167,9 @@ export function AppShell({
   }, [open, close]);
 
   return (
-    <div className="min-h-screen bg-cream-50 text-stone-900 lg:flex">
+    // El proveedor queda fuera del `key` por ruta: un aviso sobrevive al cambio de página.
+    <ToastProvider>
+      <div className="min-h-screen bg-cream-50 text-stone-900 lg:flex">
       <a
         href="#contenido"
         className="sr-only z-[60] rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-cream-50 focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
@@ -178,20 +189,9 @@ export function AppShell({
       {/* Barra superior móvil */}
       <header className="sticky top-0 z-40 flex h-16 items-center justify-between gap-3 border-b border-stone-200 bg-white px-4 shadow-panel-xs lg:hidden">
         <Brand brand={brand} subtitle={subtitle} />
-        <button
-          ref={triggerRef}
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-label="Abrir menú"
-          aria-expanded={open}
-          aria-controls="menu-panel"
-          className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-brand-900 [-webkit-tap-highlight-color:transparent] transition-[transform,background-color] duration-[160ms] ease-out-expo hov:bg-cream-100 active:scale-[0.94] active:bg-cream-100"
-        >
-          <Icon name="menu" size={22} />
-        </button>
       </header>
 
-      {/* Panel lateral móvil */}
+      {/* Hoja «Más» del teléfono */}
       {open && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div className="scrim-in absolute inset-0 bg-brand-950/50" onClick={close} aria-hidden="true" />
@@ -201,7 +201,7 @@ export function AppShell({
             role="dialog"
             aria-modal="true"
             aria-label="Menú del panel"
-            className="drawer-in absolute left-0 top-0 flex h-full w-72 max-w-[85%] flex-col bg-white shadow-panel-lg"
+            className="sheet-in absolute inset-x-0 bottom-0 flex max-h-[85dvh] flex-col rounded-t-2xl bg-white pb-[env(safe-area-inset-bottom)] shadow-panel-lg"
           >
             <div className="flex items-center justify-between gap-3 border-b border-stone-200 px-4 py-3.5">
               <Brand brand={brand} subtitle={subtitle} />
@@ -220,7 +220,7 @@ export function AppShell({
         </div>
       )}
 
-      <main id="contenido" tabIndex={-1} className="min-w-0 flex-1 px-4 py-6 focus:outline-none sm:px-6 lg:px-10 lg:py-10">
+      <main id="contenido" tabIndex={-1} className="min-w-0 flex-1 px-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-6 focus:outline-none sm:px-6 lg:px-10 lg:py-10">
         {/* `key` por ruta: la entrada corre al cambiar de sección, no cuando una acción refresca
             los datos de la misma página. Solo transform (6 px), ver globals.css.
             `overflow-wrap: anywhere` es la red de seguridad de todo el panel: un nombre, una
@@ -231,6 +231,48 @@ export function AppShell({
           {children}
         </div>
       </main>
-    </div>
+
+      {/* Barra de abajo del teléfono */}
+      <nav
+        aria-label="Accesos rápidos"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-stone-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"
+      >
+        <ul className="mx-auto flex max-w-lg">
+          {tabs.map((item) => {
+            const active = isActive(pathname, item.href);
+            return (
+              <li key={item.href} className="min-w-0 flex-1">
+                <Link
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(TAB_CLASS, active ? "text-brand-800" : "text-stone-600")}
+                >
+                  <span className={cn(TAB_ICON_CLASS, active && "bg-brand-100")}>
+                    <Icon name={item.icon} size={20} />
+                  </span>
+                  <span className="max-w-full truncate">{item.label}</span>
+                </Link>
+              </li>
+            );
+          })}
+          <li className="min-w-0 flex-1">
+            <button
+              ref={triggerRef}
+              type="button"
+              onClick={() => setOpen(true)}
+              aria-haspopup="dialog"
+              aria-expanded={open}
+              className={cn(TAB_CLASS, inMore ? "text-brand-800" : "text-stone-600")}
+            >
+              <span className={cn(TAB_ICON_CLASS, inMore && "bg-brand-100")}>
+                <Icon name="menu" size={20} />
+              </span>
+              Más
+            </button>
+          </li>
+        </ul>
+      </nav>
+      </div>
+    </ToastProvider>
   );
 }

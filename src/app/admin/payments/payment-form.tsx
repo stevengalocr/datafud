@@ -5,11 +5,12 @@ import { registerPayment } from "../actions";
 import { Button } from "@/components/ui/button";
 import { FieldHint, Input, Label, Select } from "@/components/ui/input";
 import { useFormSubmit } from "@/components/ui/use-form-submit";
+import { useToast } from "@/components/ui/toast";
 import { TENANT_STATUS_LABEL } from "@/lib/constants";
 import type { TenantStatus } from "@/lib/supabase/types";
 
 export type TenantOption = { id: string; name: string; status: TenantStatus; priceUsd: number | null };
-type Result = { tone: "ok" | "error"; text: string } | null;
+type Result = { text: string } | null;
 
 const amountFor = (t: TenantOption | undefined) => (t?.priceUsd != null ? String(t.priceUsd) : "");
 
@@ -23,6 +24,7 @@ export function PaymentForm({
   today: string;
   nextMonth: string;
 }) {
+  const notify = useToast();
   const [result, setResult] = useState<Result>(null);
   const [tenantId, setTenantId] = useState(tenants[0]?.id ?? "");
   const [amount, setAmount] = useState(amountFor(tenants[0]));
@@ -35,12 +37,12 @@ export function PaymentForm({
       if (res.ok) {
         form.reset();
         setAmount(amountFor(selected));
-        setResult({ tone: "ok", text: res.data?.message ?? "Pago registrado." });
+        notify({ text: res.data?.message ?? "Pago registrado." });
       } else {
-        setResult({ tone: "error", text: res.error });
+        setResult({ text: res.error });
       }
     } catch {
-      setResult({ tone: "error", text: "No se pudo registrar el pago. Revisá tu conexión y probá de nuevo." });
+      setResult({ text: "No se pudo registrar el pago. Revisá tu conexión y probá de nuevo." });
     }
   });
 
@@ -97,7 +99,7 @@ export function PaymentForm({
         </Button>
         <div aria-live="polite" className="min-h-5">
           {result && (
-            <FieldHint tone={result.tone === "error" ? "error" : "success"} className="font-medium">
+            <FieldHint tone="error" className="font-medium">
               {result.text}
             </FieldHint>
           )}

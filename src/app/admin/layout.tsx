@@ -4,10 +4,10 @@ import { AppShell, type NavItem } from "@/components/shell/sidebar";
 export const dynamic = "force-dynamic";
 
 const nav: NavItem[] = [
-  { href: "/admin", label: "Resumen", icon: "grid" },
-  { href: "/admin/tenants", label: "Restaurantes", icon: "store" },
-  { href: "/admin/payments", label: "Pagos", icon: "card" },
-  { href: "/admin/charges", label: "Cargos", icon: "receipt" },
+  { href: "/admin", label: "Resumen", icon: "grid", tab: true },
+  { href: "/admin/tenants", label: "Restaurantes", icon: "store", tab: true },
+  { href: "/admin/payments", label: "Pagos", icon: "card", tab: true },
+  { href: "/admin/charges", label: "Cargos", icon: "receipt", tab: true },
   { href: "/admin/plans", label: "Planes", icon: "sparkles" },
   { href: "/admin/cuenta", label: "Tu cuenta", icon: "shield" },
 ];

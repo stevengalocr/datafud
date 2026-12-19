@@ -4,6 +4,8 @@ import { useState, useTransition } from "react";
 import { setTenantStatus } from "../actions";
 import { Button } from "@/components/ui/button";
 import { useConfirm, type ConfirmOptions } from "@/components/ui/confirm-dialog";
+import { useToast } from "@/components/ui/toast";
+import { TENANT_STATUS_LABEL } from "@/lib/constants";
 import type { TenantStatus } from "@/lib/supabase/types";
 
 // Suspender o cancelar se confirma antes, diciendo exactamente qué pasa (lo hace cumplir
@@ -36,6 +38,7 @@ export function TenantStatusActions({
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const { confirm, dialog } = useConfirm();
+  const notify = useToast();
 
   const change = async (next: TenantStatus) => {
     const ask = CONFIRM[next];
@@ -45,6 +48,7 @@ export function TenantStatusActions({
       try {
         const res = await setTenantStatus(tenantId, next);
         if (!res.ok) setError(res.error);
+        else notify({ text: `${tenantName}: «${TENANT_STATUS_LABEL[next]}».` });
       } catch {
         setError("No se pudo cambiar el estado. Revisá tu conexión y probá de nuevo.");
       }

@@ -108,6 +108,48 @@ export function useBeepOnNew(ids: readonly string[], enabled: boolean, beep: () 
   }, [key, enabled, beep]);
 }
 
+const NEW_MS = 12_000;
+
+/**
+ * Los ids que entraron después de la primera carga, por unos segundos: el tablero y la cocina los
+ * resaltan. Es el aviso visual que acompaña al sonido (y el único si está apagado).
+ */
+export function useNewIds(ids: readonly string[]): ReadonlySet<string> {
+  const seen = useRef<Set<string> | null>(null);
+  const timers = useRef<number[]>([]);
+  const [fresh, setFresh] = useState<ReadonlySet<string>>(() => new Set());
+  const key = ids.join(",");
+  useEffect(() => {
+    const now = key ? key.split(",") : [];
+    const before = seen.current;
+    // Se acumulan: una orden que vuelve al tablero por «Deshacer» no es nueva.
+    seen.current = new Set([...(before ?? []), ...now]);
+    if (!before) return;
+    const added = now.filter((id) => !before.has(id));
+    if (!added.length) return;
+    setFresh((f) => new Set([...f, ...added]));
+    timers.current.push(
+      window.setTimeout(() => setFresh((f) => new Set([...f].filter((id) => !added.includes(id)))), NEW_MS)
+    );
+  }, [key]);
+  useEffect(() => {
+    const list = timers.current;
+    return () => list.forEach((t) => window.clearTimeout(t));
+  }, []);
+  return fresh;
+}
+
+/** «(3) …» en la pestaña del navegador: se ve lo que espera aunque se esté en otra pestaña. */
+export function useTitleCount(count: number) {
+  useEffect(() => {
+    const clean = () => document.title.replace(/^\(\d+\) /, "");
+    document.title = count > 0 ? `(${count}) ${clean()}` : clean();
+    return () => {
+      document.title = clean();
+    };
+  }, [count]);
+}
+
 export function SoundToggle({ enabled, onToggle }: { enabled: boolean; onToggle: () => void }) {
   return (
     <Button type="button" size="sm" variant={enabled ? "secondary" : "soft"} onClick={onToggle} aria-pressed={enabled}>

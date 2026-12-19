@@ -5,6 +5,7 @@ import { registerCharge } from "../actions";
 import { Button } from "@/components/ui/button";
 import { FieldHint, Input, Label, Select } from "@/components/ui/input";
 import { useFormSubmit } from "@/components/ui/use-form-submit";
+import { useToast } from "@/components/ui/toast";
 import { formatUsdAmount } from "@/lib/currency/format";
 import { PRICING } from "@/lib/constants";
 import type { ChargeKind } from "@/lib/supabase/types";
@@ -18,10 +19,11 @@ const UNIT_BY_KIND: Record<ChargeKind, number> = {
 };
 
 export function ChargeForm({ tenants }: { tenants: TenantOption[] }) {
+  const notify = useToast();
   const [kind, setKind] = useState<ChargeKind>("implementation");
   const [unit, setUnit] = useState<number>(PRICING.setupFeeUsd);
   const [qty, setQty] = useState<number>(1);
-  const [result, setResult] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  const [result, setResult] = useState<{ text: string } | null>(null);
 
   const onKindChange = (value: ChargeKind) => {
     setKind(value);
@@ -37,12 +39,12 @@ export function ChargeForm({ tenants }: { tenants: TenantOption[] }) {
       if (res.ok) {
         form.reset();
         onKindChange("implementation");
-        setResult({ tone: "ok", text: "Cargo registrado." });
+        notify({ text: "Cargo registrado." });
       } else {
-        setResult({ tone: "error", text: res.error });
+        setResult({ text: res.error });
       }
     } catch {
-      setResult({ tone: "error", text: "No se pudo registrar el cargo. Revisá tu conexión y probá de nuevo." });
+      setResult({ text: "No se pudo registrar el cargo. Revisá tu conexión y probá de nuevo." });
     }
   });
 
@@ -126,7 +128,7 @@ export function ChargeForm({ tenants }: { tenants: TenantOption[] }) {
       </div>
       <div aria-live="polite" className="min-h-5 sm:col-span-2 lg:col-span-6">
         {result && (
-          <FieldHint tone={result.tone === "error" ? "error" : "success"} className="font-medium">
+          <FieldHint tone="error" className="font-medium">
             {result.text}
           </FieldHint>
         )}
