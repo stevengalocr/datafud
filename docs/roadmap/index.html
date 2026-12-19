@@ -64,7 +64,7 @@ li small{display:block;color:var(--soft);font-size:13.5px}
 </div></header>
 <main class="band"><div class="wrap">
 <div class="aviso" id="aviso"><h2>La 1.17.0 está en producción (19 dic)</h2>
-<div style="margin-bottom:8px">El código para vender está terminado. Lo primero que falta es tuyo: iniciar sesión en datafud.com/login y /admin en el Chrome de la compu, para que yo corra la oleada. La lista en orden está en la cola de GaloDeVibes.</div>
+<div style="margin-bottom:8px">El código para vender está terminado. La prueba con sesión en producción pasó el 19 dic. Lo primero que falta es tuyo: crear un segundo local de prueba en datafud.com/admin para cerrar el aislamiento. La lista en orden está en la cola de GaloDeVibes.</div>
 <h2 style="font-size:20px">Antes: producción probada en tu Chrome</h2>
 <div>Probé en tu Chrome real, que pasa el control de Vercel:</div>
 <ol>
@@ -111,11 +111,12 @@ const T=[
 {n:"Producción",h:"Cuando llegue aquí te aviso: corrés el esquema, me decís el número de verify y sigo.",items:[
 ["Correr schema.sql y verify.sql: 59 de 59","Corrido por Steven el 15 dic: todo ok","hecho"],
 ["Publicar la 1.16.0","main 8b53f1b, lista en datafud.com","hecho"],
-["Oleada en producción: panel, carta, pedido, opciones, servicio, llamados, cocina, hoja de QR","Parte pública probada en tu Chrome el 15 dic: QR demo26, inglés, opciones, agotado y 10 % exacto. Falta la parte con sesión","curso"],
-["Local nuevo con contraseña temporal y carta ejemplo","","espera"],
-["Subida de foto y logo","","espera"],
+["Oleada en producción: panel, carta, pedido, opciones, servicio, llamados, cocina, hoja de QR","Pasó completa el 19 dic con un local nuevo; total exacto con extra y 10 %. Dos arreglos publicados","hecho"],
+["Local nuevo con contraseña temporal","Bloquea el panel hasta cambiarla","hecho"],
+["Pasar la carta ejemplo a un local vacío","","espera"],
+["Subida de foto y logo","","hecho"],
 ["Prueba de aislamiento entre dos locales","","espera"],
-["Consola de seguridad en /dashboard, /admin y /login","","espera"],
+["Consola de seguridad en el panel y la carta de mesa","Sin avisos","hecho"],
 ["Regla del Firewall de Vercel","","espera"]]},
 {n:"Lanzamiento",h:"Software sólido, seguro, animado y fácil de usar, sin tocar el core. Sale como 1.17.0.",items:[
 ["Actualizar Next y dependencias: 1 vulnerabilidad crítica y 4 altas","1.16.1 publicada: Next 15.5.29 y sharp 0.35.6, todas las pruebas en verde","hecho"],
@@ -133,7 +134,7 @@ const T=[
 ["Revisión final de usabilidad como dueño y como comensal","","hecho"],
 ["Publicar la 1.17.0 «Lista para vender»","main b965f06, en datafud.com desde el 19 dic","hecho"]]},
 {n:"Lo tuyo",h:"Lo que solo vos podés hacer. Sin apuro, en el orden que te sirva.",items:[
-["Iniciar sesión en datafud.com/login y /admin en el Chrome de la compu","Para la oleada con sesión","steven"],
+["Crear el local «Prueba carta» en /admin/tenants y avisar","Para la carta ejemplo y el aislamiento","steven"],
 ["Activar el doble factor del super admin en /admin/cuenta","Con una app de autenticación","steven"],
 ["Correr el esquema de la rama s22-tope-llamados","60 de 60; con eso publico la 1.17.1","steven"],
 ["Vercel → datafud → Firewall: abrir la pestaña y mirar Attack Challenge Mode","Si está encendido sin un ataque, frena las vistas previas de WhatsApp y a Google","steven"],
